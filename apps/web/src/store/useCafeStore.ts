@@ -17,7 +17,7 @@ import {
 } from '@cafe3d/shared';
 import { runtimeRefs } from './runtimeRefs';
 
-export type ActivePanel = null | 'chat' | 'env' | 'drink' | 'activity' | 'players' | 'avatar';
+export type ActivePanel = null | 'chat' | 'env' | 'drink' | 'activity' | 'players' | 'avatar' | 'qr';
 
 export interface ActiveBubble {
   text: string;

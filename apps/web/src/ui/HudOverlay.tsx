@@ -14,6 +14,7 @@ import {
   Music,
   Pause,
   Play,
+  QrCode,
   Send,
   Smile,
   Sun,
@@ -56,6 +57,7 @@ import {
 } from '../network/socketClient';
 import { runtimeRefs } from '../store/runtimeRefs';
 import { useCafeStore } from '../store/useCafeStore';
+import { InviteQrModal } from './InviteQrModal';
 import { MobileJoystick } from './MobileJoystick';
 
 function WeatherIcon({ weather, className = 'h-4 w-4' }: { weather: WeatherMode; className?: string }) {
@@ -202,6 +204,18 @@ export function HudOverlay() {
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? 'Đã copy' : 'Mời bạn'}</span>
+            </button>
+            <button
+              onClick={() => togglePanel('qr')}
+              title="Hiện mã QR mời bạn bè quét vào phòng"
+              className={`inline-flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                activePanel === 'qr'
+                  ? 'bg-emerald-500 text-[#0c1d13]'
+                  : 'bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/35'
+              }`}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">QR</span>
             </button>
           </div>
 
@@ -867,6 +881,15 @@ export function HudOverlay() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* ================= INVITE QR MODAL ================= */}
+      {activePanel === 'qr' && (
+        <InviteQrModal
+          roomId={roomId}
+          onClose={() => setActivePanel(null)}
+          onCopied={(msg) => pushToast(msg)}
+        />
       )}
 
       {/* ================= MOBILE VIRTUAL JOYSTICK ================= */}

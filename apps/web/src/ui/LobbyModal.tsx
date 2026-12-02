@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Coffee, Dices, Glasses, Link2, Sparkles, Users } from 'lucide-react';
+import { Coffee, Dices, Glasses, Link2, QrCode, Sparkles, Users } from 'lucide-react';
 import {
   HAIR_COLORS,
   HAIR_STYLES,
@@ -12,6 +12,7 @@ import { lofiAmbienceEngine } from '../audio/lofiAmbienceEngine';
 import { spatialVoiceManager } from '../audio/spatialVoiceManager';
 import { joinCafeRoom } from '../network/socketClient';
 import { getRoomIdFromUrl, useCafeStore } from '../store/useCafeStore';
+import { InviteQrModal } from './InviteQrModal';
 
 export function LobbyModal() {
   const joined = useCafeStore((s) => s.joined);
@@ -25,6 +26,7 @@ export function LobbyModal() {
   const randomizeAvatar = useCafeStore((s) => s.randomizeAvatar);
 
   const [isInviteLink] = useState(() => Boolean(getRoomIdFromUrl()));
+  const [showQr, setShowQr] = useState(false);
   const [roomPreview, setRoomPreview] = useState<{
     exists: boolean;
     playerCount: number;
@@ -143,6 +145,14 @@ export function LobbyModal() {
               title="Tạo mã quán mới"
             >
               Đổi mã
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowQr(true)}
+              className="flex items-center justify-center rounded-xl border border-emerald-300/25 bg-emerald-500/15 px-2.5 text-emerald-200 transition hover:bg-emerald-500/30"
+              title="Hiện mã QR của phòng này"
+            >
+              <QrCode className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -289,6 +299,13 @@ export function LobbyModal() {
           Mẹo: WASD hoặc chạm sàn để đi · Chạm ghế để ngồi · Mic tắt mặc định khi vào quán
         </p>
       </form>
+
+      {showQr && (
+        <InviteQrModal
+          roomId={sanitizeRoomId(roomId)}
+          onClose={() => setShowQr(false)}
+        />
+      )}
     </div>
   );
 }
