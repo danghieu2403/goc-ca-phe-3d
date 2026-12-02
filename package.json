@@ -1,0 +1,21 @@
+{
+  "name": "cafe-3d-online",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,WEB -c cyan,yellow \"npm run dev -w @cafe3d/server\" \"npm run dev -w @cafe3d/web\"",
+    "build": "npm run build -w @cafe3d/shared && npm run build -w @cafe3d/server && npm run build -w @cafe3d/web",
+    "start": "npm run start -w @cafe3d/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
