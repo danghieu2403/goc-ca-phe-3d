@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { WeatherMode } from '@cafe3d/shared';
 import { BaristaNpc } from './BaristaNpc';
+import { BowLogoFlag } from './BowLogoFlag';
 
 interface CafeArchitectureProps {
   weather: WeatherMode;
@@ -363,6 +364,9 @@ function WoodenShipStructure({ isWarmLit }: { isWarmLit: boolean }) {
           <meshStandardMaterial color="#2e3438" metalness={0.6} roughness={0.45} />
         </mesh>
       </group>
+
+      {/* UKVN Study Circle Bow Flag fluttering in the ocean breeze at the front prow! */}
+      <BowLogoFlag position={[-0.42, -0.02, 17.3]} rotationY={-0.36} />
 
       {/* Captain's Ship Wheel (Bánh Lái Tàu) overlooking the Bow & Ocean */}
       <ShipHelmWheel position={[0, 0, 9.25]} />
