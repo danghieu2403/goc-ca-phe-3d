@@ -1,6 +1,25 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Coffee, Copy, Download, QrCode, X } from 'lucide-react';
+import { Check, Coffee, Copy, Download, ExternalLink, QrCode, X } from 'lucide-react';
+
+const DEFAULT_PUBLIC_ORIGIN = 'https://goc-ca-phe-3d.onrender.com';
+
+export function isLocalhostOrigin(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
+}
+
+export function getPublicShareUrl(roomId: string): string {
+  const configured = (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.replace(
+    /\/+$/,
+    ''
+  );
+  const origin = isLocalhostOrigin()
+    ? configured || DEFAULT_PUBLIC_ORIGIN
+    : window.location.origin;
+  return `${origin}/room/${roomId}`;
+}
 
 interface InviteQrModalProps {
   roomId: string;
@@ -12,7 +31,8 @@ export function InviteQrModal({ roomId, onClose, onCopied }: InviteQrModalProps)
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = `${window.location.origin}/room/${roomId}`;
+  const onLocalhost = isLocalhostOrigin();
+  const shareUrl = getPublicShareUrl(roomId);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,11 +91,11 @@ export function InviteQrModal({ roomId, onClose, onCopied }: InviteQrModalProps)
       ctx.textAlign = 'center';
       ctx.fillStyle = '#f5d08a';
       ctx.font = '700 22px system-ui, sans-serif';
-      ctx.fillText('GÓC CÀ PHÊ 3D ONLINE', W / 2, 86);
+      ctx.fillText('THUYỀN CÀ PHÊ 3D · HỘI THỦY THỦ', W / 2, 86);
 
       ctx.fillStyle = '#faf6ee';
       ctx.font = '800 34px system-ui, sans-serif';
-      ctx.fillText('Đi cà phê chill cùng mình nhé!', W / 2, 134);
+      ctx.fillText('Lên thuyền chill cùng mình nhé!', W / 2, 134);
 
       // QR image on cream card
       const img = new Image();
@@ -167,9 +187,25 @@ export function InviteQrModal({ roomId, onClose, onCopied }: InviteQrModalProps)
         </div>
 
         {/* Shareable URL display */}
-        <div className="mb-4 truncate rounded-xl border border-emerald-200/15 bg-black/35 px-3 py-2 text-center text-[11px] font-medium text-emerald-100/85">
+        <div className="mb-3 truncate rounded-xl border border-emerald-200/15 bg-black/35 px-3 py-2 text-center text-[11px] font-medium text-emerald-100/85">
           {shareUrl}
         </div>
+
+        {onLocalhost && (
+          <div className="mb-3 rounded-2xl border border-amber-300/35 bg-amber-500/15 p-2.5 text-[11px] leading-snug text-amber-100">
+            <p className="mb-1.5">
+              ⚠️ Bạn đang mở tab thử nội bộ (<code>localhost</code>). Mã QR trên đã tự động dùng{' '}
+              <strong>link online</strong> để điện thoại quét vào được ngay!
+            </p>
+            <a
+              href={shareUrl}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-[#1f130b] transition hover:bg-amber-300"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Chuyển tab này sang bản Online để ngồi cùng nhau</span>
+            </a>
+          </div>
+        )}
 
         {/* Action buttons */}
         <div className="grid grid-cols-2 gap-2">

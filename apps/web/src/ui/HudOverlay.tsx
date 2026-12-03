@@ -60,7 +60,7 @@ import {
 } from '../network/socketClient';
 import { runtimeRefs } from '../store/runtimeRefs';
 import { useCafeStore } from '../store/useCafeStore';
-import { InviteQrModal } from './InviteQrModal';
+import { InviteQrModal, getPublicShareUrl } from './InviteQrModal';
 import { MobileJoystick } from './MobileJoystick';
 
 function WeatherIcon({ weather, className = 'h-4 w-4' }: { weather: WeatherMode; className?: string }) {
@@ -179,7 +179,7 @@ export function HudOverlay() {
   if (!joined) return null;
 
   const handleCopyInviteLink = async () => {
-    const shareUrl = `${window.location.origin}/room/${roomId}`;
+    const shareUrl = getPublicShareUrl(roomId);
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
