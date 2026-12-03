@@ -78,9 +78,10 @@ function CommunalRectTable({ table, isWarmLit }: { table: TableDef; isWarmLit: b
           <mesh position={[0, 0.16, 0]}>
             <sphereGeometry args={[0.055, 8, 8]} />
             <meshStandardMaterial
-              color="#fff5d1"
-              emissive="#ffae38"
-              emissiveIntensity={isWarmLit ? 2.4 : 0.4}
+              color={isWarmLit ? '#fff5d1' : '#cfd6d8'}
+              emissive={isWarmLit ? '#ffae38' : '#000000'}
+              emissiveIntensity={isWarmLit ? 2.4 : 0}
+              roughness={isWarmLit ? 0.45 : 0.25}
             />
           </mesh>
         </group>
@@ -146,9 +147,10 @@ function TableMesh({ table, isWarmLit }: { table: TableDef; isWarmLit: boolean }
         <mesh position={[0, 0.19, 0]}>
           <sphereGeometry args={[0.062, 8, 8]} />
           <meshStandardMaterial
-            color="#fff4cc"
-            emissive="#ffaa38"
-            emissiveIntensity={isWarmLit ? 2.2 : 0.35}
+            color={isWarmLit ? '#fff4cc' : '#cfd6d8'}
+            emissive={isWarmLit ? '#ffaa38' : '#000000'}
+            emissiveIntensity={isWarmLit ? 2.2 : 0}
+            roughness={isWarmLit ? 0.45 : 0.25}
           />
         </mesh>
         {/* Tiny ceramic vase beside lamp */}

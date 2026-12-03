@@ -130,16 +130,21 @@ export const WEATHER_CATALOG: Record<
   sunny: {
     id: 'sunny',
     label: 'Nắng sáng',
-    description: 'Nắng ấm dịu nhẹ, không khí tươi tắn',
+    description: 'Biển xanh nắng trong, ánh sáng tự nhiên & tắt đèn điện',
   },
   sunset: {
     id: 'sunset',
     label: 'Hoàng hôn',
     description: 'Ánh chiều cam tím & dây đèn vàng lung linh',
   },
+  night: {
+    id: 'night',
+    label: 'Ban đêm',
+    description: 'Trời sao lấp lánh, trăng sáng & hải đăng giữa biển đêm',
+  },
   rain: {
     id: 'rain',
-    label: 'Mưa chill',
+    label: 'Đêm mưa',
     description: 'Mưa rơi ngoài cửa kính & tiếng mưa dịu êm',
   },
 };

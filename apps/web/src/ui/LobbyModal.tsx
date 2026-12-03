@@ -81,10 +81,10 @@ export function LobbyModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#140e0b]/45 p-3 backdrop-blur-[4px] sm:p-6">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0d1510]/40 p-3 sm:p-6">
       <form
         onSubmit={handleEnter}
-        className="cafe-scroll relative max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-emerald-200/20 bg-[#152018]/92 p-5 text-amber-50 shadow-2xl backdrop-blur-xl sm:p-7"
+        className="cafe-scroll relative max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-emerald-200/25 bg-[#141f17]/96 p-5 text-amber-50 shadow-2xl sm:p-7"
       >
         {/* Header */}
         <div className="mb-5 flex items-start justify-between gap-3">

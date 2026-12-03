@@ -11,6 +11,9 @@
     overflow: hidden;
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     touch-action: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 }
 

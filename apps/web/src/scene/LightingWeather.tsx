@@ -26,12 +26,12 @@ const WEATHER_PRESETS: Record<
     bg: new THREE.Color('#9ad4f0'),
     fog: new THREE.Color('#bce2f4'),
     sunColor: new THREE.Color('#fff9e6'),
-    sunIntensity: 2.35,
+    sunIntensity: 2.55,
     sunPos: [18, 18, 10],
-    hemiSky: new THREE.Color('#e0f6ff'),
-    hemiGround: new THREE.Color('#3b7b99'),
-    hemiIntensity: 1.5,
-    lampIntensity: 8,
+    hemiSky: new THREE.Color('#e4f7ff'),
+    hemiGround: new THREE.Color('#4a86a1'),
+    hemiIntensity: 1.65,
+    lampIntensity: 0,
   },
   sunset: {
     bg: new THREE.Color('#7c4c60'),
@@ -43,6 +43,17 @@ const WEATHER_PRESETS: Record<
     hemiGround: new THREE.Color('#375369'),
     hemiIntensity: 1.35,
     lampIntensity: 26,
+  },
+  night: {
+    bg: new THREE.Color('#0c182c'),
+    fog: new THREE.Color('#13243d'),
+    sunColor: new THREE.Color('#b6d4f5'),
+    sunIntensity: 0.95,
+    sunPos: [22, 24, 14],
+    hemiSky: new THREE.Color('#5a7ea8'),
+    hemiGround: new THREE.Color('#102338'),
+    hemiIntensity: 0.95,
+    lampIntensity: 32,
   },
   rain: {
     bg: new THREE.Color('#1a2d3b'),
@@ -182,7 +193,7 @@ export function LightingWeather({ weather, lowQuality }: LightingWeatherProps) {
         intensity={1.35}
         color="#ff9d5c"
         castShadow={!lowQuality}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={lowQuality ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-14}
         shadow-camera-right={14}
         shadow-camera-top={14}

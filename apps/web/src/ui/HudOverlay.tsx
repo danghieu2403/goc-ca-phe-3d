@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Mic,
   MicOff,
+  Moon,
   Music,
   Pause,
   Play,
@@ -65,6 +66,7 @@ import { MobileJoystick } from './MobileJoystick';
 function WeatherIcon({ weather, className = 'h-4 w-4' }: { weather: WeatherMode; className?: string }) {
   if (weather === 'sunny') return <Sun className={className} />;
   if (weather === 'sunset') return <Sunset className={className} />;
+  if (weather === 'night') return <Moon className={className} />;
   return <CloudRain className={className} />;
 }
 
@@ -322,7 +324,7 @@ export function HudOverlay() {
       {/* ================= SIDE DRAWERS ================= */}
       {/* 1. Chat Drawer */}
       {activePanel === 'chat' && (
-        <div className="fixed bottom-24 left-3 right-3 z-30 flex max-h-[55vh] flex-col rounded-3xl border border-amber-200/20 bg-[#1a130f]/90 shadow-2xl backdrop-blur-xl sm:left-4 sm:right-auto sm:w-88">
+        <div className="fixed bottom-24 left-3 right-3 z-30 flex max-h-[55vh] flex-col rounded-3xl border border-amber-200/20 bg-[#141f17]/96 shadow-2xl sm:left-4 sm:right-auto sm:w-88">
           <div className="flex items-center justify-between border-b border-amber-200/10 px-4 py-2.5">
             <span className="flex items-center gap-1.5 text-xs font-bold text-amber-100">
               <MessageCircle className="h-3.5 w-3.5 text-amber-400" />
@@ -392,7 +394,7 @@ export function HudOverlay() {
 
       {/* 2. Weather, Lofi Music & Audio Mixer Panel */}
       {activePanel === 'env' && (
-        <div className="cafe-scroll fixed bottom-24 right-3 left-3 z-30 max-h-[65vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#1a130f]/92 p-4 text-amber-50 shadow-2xl backdrop-blur-xl sm:left-auto sm:right-4 sm:w-88">
+        <div className="cafe-scroll fixed bottom-24 right-3 left-3 z-30 max-h-[65vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#141f17]/96 p-4 text-amber-50 shadow-2xl sm:left-auto sm:right-4 sm:w-88">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
               Không gian & Nhạc Lofi
@@ -410,8 +412,8 @@ export function HudOverlay() {
             <div className="mb-2 text-[11px] font-semibold text-amber-200/75">
               Thời tiết cả phòng (đồng bộ tất cả mọi người)
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              {(['sunny', 'sunset', 'rain'] as WeatherMode[]).map((w) => {
+            <div className="grid grid-cols-2 gap-2">
+              {(['sunny', 'sunset', 'night', 'rain'] as WeatherMode[]).map((w) => {
                 const active = weather === w;
                 return (
                   <button
@@ -574,7 +576,7 @@ export function HudOverlay() {
 
       {/* 3. Drink Menu Panel (Chỉ order được khi lại gần quầy Bar gặp Barista!) */}
       {activePanel === 'drink' && (
-        <div className="fixed bottom-24 left-1/2 z-30 w-[92vw] max-w-sm -translate-x-1/2 rounded-3xl border border-emerald-200/20 bg-[#152018]/94 p-4 text-amber-50 shadow-2xl backdrop-blur-xl">
+        <div className="fixed bottom-24 left-1/2 z-30 w-[92vw] max-w-sm -translate-x-1/2 rounded-3xl border border-emerald-200/20 bg-[#141f17]/96 p-4 text-amber-50 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Coffee className="h-4 w-4" />
@@ -664,7 +666,7 @@ export function HudOverlay() {
 
       {/* 3b. Activity Selector Panel (Dùng máy tính / Đọc sách / Viết bài — chỉ dùng khi ngồi ghế) */}
       {activePanel === 'activity' && (
-        <div className="fixed bottom-24 left-1/2 z-30 w-[92vw] max-w-md -translate-x-1/2 rounded-3xl border border-emerald-200/20 bg-[#152018]/94 p-4 text-amber-50 shadow-2xl backdrop-blur-xl">
+        <div className="fixed bottom-24 left-1/2 z-30 w-[92vw] max-w-md -translate-x-1/2 rounded-3xl border border-emerald-200/20 bg-[#141f17]/96 p-4 text-amber-50 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
               <span>✨</span>
@@ -725,7 +727,7 @@ export function HudOverlay() {
 
       {/* 4. Players & Spatial Audio Distance Drawer */}
       {activePanel === 'players' && (
-        <div className="cafe-scroll fixed bottom-24 left-3 right-3 z-30 max-h-[60vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#1a130f]/92 p-4 text-amber-50 shadow-2xl backdrop-blur-xl sm:left-4 sm:right-auto sm:w-80">
+        <div className="cafe-scroll fixed bottom-24 left-3 right-3 z-30 max-h-[60vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#141f17]/96 p-4 text-amber-50 shadow-2xl sm:left-4 sm:right-auto sm:w-80">
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Users className="h-4 w-4" />
@@ -822,7 +824,7 @@ export function HudOverlay() {
 
       {/* 5. Live Avatar Customizer Panel */}
       {activePanel === 'avatar' && (
-        <div className="cafe-scroll fixed bottom-24 right-3 left-3 z-30 max-h-[65vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#1a130f]/92 p-4 text-amber-50 shadow-2xl backdrop-blur-xl sm:left-auto sm:right-4 sm:w-80">
+        <div className="cafe-scroll fixed bottom-24 right-3 left-3 z-30 max-h-[65vh] overflow-y-auto rounded-3xl border border-amber-200/20 bg-[#141f17]/96 p-4 text-amber-50 shadow-2xl sm:left-auto sm:right-4 sm:w-80">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-bold text-amber-300">Chỉnh nhân vật trực tiếp</span>
             <button
@@ -963,12 +965,12 @@ export function HudOverlay() {
         )}
 
         {/* Main Floating Dock */}
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-3xl border border-emerald-200/20 bg-[#152018]/90 p-1.5 shadow-2xl backdrop-blur-xl sm:gap-2 sm:p-2">
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-3xl border border-emerald-200/20 bg-[#141f17]/95 p-1.5 shadow-2xl sm:gap-2 sm:p-2">
           {/* Mic Toggle (Private Table Spatial Voice 6m) */}
           <button
             onClick={() => void spatialVoiceManager.toggleMicrophone()}
             title={`Bật/tắt Mic nói theo bàn trong phạm vi ${SPATIAL_VOICE_MAX_DIST}m (Phím M)`}
-            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               !isMuted
                 ? isSpeaking
                   ? 'bg-emerald-500 text-[#0b1f14] shadow-lg shadow-emerald-500/30'
@@ -984,7 +986,7 @@ export function HudOverlay() {
           <button
             onClick={() => void spatialVoiceManager.toggleBroadcast()}
             title="Bật/tắt Loa toàn thuyền — cả tàu đều nghe rõ giọng bạn (Phím B)"
-            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               !isMuted && isBroadcasting
                 ? 'bg-amber-400 text-[#1e1209] shadow-lg shadow-amber-500/35 ring-1 ring-amber-200'
                 : 'bg-white/5 text-amber-100/80 hover:bg-white/12'
@@ -1000,7 +1002,7 @@ export function HudOverlay() {
           <button
             onClick={() => togglePanel('chat')}
             title="Mở khung chat (Phím Enter)"
-            className={`relative flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`relative flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               activePanel === 'chat'
                 ? 'bg-amber-500 text-[#1e130d]'
                 : 'bg-white/5 text-amber-100/85 hover:bg-white/12'
@@ -1019,7 +1021,7 @@ export function HudOverlay() {
           <button
             onClick={() => setShowEmotes((v) => !v)}
             title="Biểu cảm (Phím 1-5)"
-            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               showEmotes
                 ? 'bg-amber-500 text-[#1e130d]'
                 : 'bg-white/5 text-amber-100/85 hover:bg-white/12'
@@ -1033,7 +1035,7 @@ export function HudOverlay() {
           <button
             onClick={() => togglePanel('activity')}
             title="Chọn hoạt động tại bàn (Dùng máy tính, Đọc sách, Viết bài)"
-            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               activePanel === 'activity'
                 ? 'bg-emerald-500 text-[#0c1d13]'
                 : myPlayer?.seatId && myPlayer.activity !== 'chill'
@@ -1061,7 +1063,7 @@ export function HudOverlay() {
                 ? 'Đổi đồ uống tại quầy Bar'
                 : 'Lại quầy Bar order đồ uống với Barista'
             }
-            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               activePanel === 'drink'
                 ? 'bg-amber-500 text-[#1e130d]'
                 : !myPlayer?.drink && nearBar
@@ -1081,7 +1083,7 @@ export function HudOverlay() {
           <button
             onClick={() => togglePanel('env')}
             title="Nhạc Lofi & Thời tiết"
-            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-2xl px-2.5 py-2 text-xs font-semibold transition active:scale-95 sm:px-3 sm:py-2.5 ${
               activePanel === 'env'
                 ? 'bg-amber-500 text-[#1e130d]'
                 : 'bg-white/5 text-amber-100/85 hover:bg-white/12'
@@ -1095,7 +1097,7 @@ export function HudOverlay() {
           <button
             onClick={() => setMobileJoystickEnabled(!mobileJoystickEnabled)}
             title="Bật/tắt cần điều khiển cảm ứng"
-            className={`flex items-center justify-center rounded-2xl p-2.5 text-xs transition active:scale-95 ${
+            className={`flex items-center justify-center rounded-2xl p-2 text-xs transition active:scale-95 sm:p-2.5 ${
               mobileJoystickEnabled
                 ? 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50'
                 : 'bg-white/5 text-amber-100/65 hover:bg-white/12'

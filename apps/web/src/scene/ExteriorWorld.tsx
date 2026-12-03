@@ -153,11 +153,11 @@ function SeaLighthouse({
           <meshStandardMaterial color="#27322d" wireframe />
         </mesh>
 
-        {/* Glass Lantern Room + Glowing Beacon Core */}
+        {/* Glass Lantern Room + Glowing Beacon Core (OFF in bright sunny daylight, bright at sunset/night/rain!) */}
         <mesh position={[0, 12.9, 0]}>
           <cylinderGeometry args={[1.0, 1.0, 1.9, 10]} />
           <meshPhysicalMaterial
-            color="#fff6d6"
+            color={isDramatic ? '#fff6d6' : '#d6e4eb'}
             transparent
             opacity={0.35}
             roughness={0.1}
@@ -165,7 +165,11 @@ function SeaLighthouse({
         </mesh>
         <mesh position={[0, 12.9, 0]}>
           <sphereGeometry args={[0.68, 12, 10]} />
-          <meshBasicMaterial color="#fff3b0" fog={false} />
+          {isDramatic ? (
+            <meshBasicMaterial color="#fff3b0" fog={false} />
+          ) : (
+            <meshStandardMaterial color="#b9c6cc" roughness={0.35} metalness={0.25} />
+          )}
         </mesh>
 
         {/* Conical Red Cupola Roof + Spire */}
@@ -178,31 +182,33 @@ function SeaLighthouse({
           <meshStandardMaterial color="#27322d" />
         </mesh>
 
-        {/* Slowly Rotating Twin Lighthouse Light Beams! */}
-        <group ref={beamGroupRef} position={[0, 12.9, 0]}>
-          <mesh position={[14, -0.8, 0]} rotation={[0, 0, Math.PI / 2 - 0.06]}>
-            <coneGeometry args={[3.4, 28, 14, 1, true]} />
-            <meshBasicMaterial
-              color="#ffe599"
-              transparent
-              opacity={isDramatic ? 0.24 : 0.08}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              fog={false}
-            />
-          </mesh>
-          <mesh position={[-14, -0.8, 0]} rotation={[0, 0, -Math.PI / 2 + 0.06]}>
-            <coneGeometry args={[3.4, 28, 14, 1, true]} />
-            <meshBasicMaterial
-              color="#ffe599"
-              transparent
-              opacity={isDramatic ? 0.24 : 0.08}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              fog={false}
-            />
-          </mesh>
-        </group>
+        {/* Slowly Rotating Twin Lighthouse Light Beams (active at sunset, starry night & rain!) */}
+        {isDramatic && (
+          <group ref={beamGroupRef} position={[0, 12.9, 0]}>
+            <mesh position={[14, -0.8, 0]} rotation={[0, 0, Math.PI / 2 - 0.06]}>
+              <coneGeometry args={[3.4, 28, 14, 1, true]} />
+              <meshBasicMaterial
+                color="#ffe599"
+                transparent
+                opacity={weather === 'night' ? 0.3 : 0.24}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+                fog={false}
+              />
+            </mesh>
+            <mesh position={[-14, -0.8, 0]} rotation={[0, 0, -Math.PI / 2 + 0.06]}>
+              <coneGeometry args={[3.4, 28, 14, 1, true]} />
+              <meshBasicMaterial
+                color="#ffe599"
+                transparent
+                opacity={weather === 'night' ? 0.3 : 0.24}
+                side={THREE.DoubleSide}
+                depthWrite={false}
+                fog={false}
+              />
+            </mesh>
+          </group>
+        )}
       </group>
     </group>
   );
@@ -212,24 +218,43 @@ function LowPolyCloud({
   position,
   scale = 1,
   color,
+  isNight = false,
 }: {
   position: [number, number, number];
   scale?: number;
   color: string;
+  isNight?: boolean;
 }) {
+  const matProps = isNight
+    ? {
+        color: '#3b5675',
+        emissive: '#1e3554',
+        emissiveIntensity: 0.65,
+        roughness: 0.95,
+        flatShading: true,
+        fog: false,
+        transparent: true,
+        opacity: 0.68,
+      }
+    : {
+        color,
+        roughness: 0.95,
+        flatShading: true,
+        fog: false,
+      };
   return (
     <group position={position} scale={scale}>
       <mesh position={[0, 0, 0]}>
         <dodecahedronGeometry args={[3.4, 0]} />
-        <meshStandardMaterial color={color} roughness={0.95} flatShading fog={false} />
+        <meshStandardMaterial {...matProps} />
       </mesh>
       <mesh position={[-2.9, -0.45, 0.2]}>
         <dodecahedronGeometry args={[2.4, 0]} />
-        <meshStandardMaterial color={color} roughness={0.95} flatShading fog={false} />
+        <meshStandardMaterial {...matProps} />
       </mesh>
       <mesh position={[3.0, -0.35, -0.1]}>
         <dodecahedronGeometry args={[2.6, 0]} />
-        <meshStandardMaterial color={color} roughness={0.95} flatShading fog={false} />
+        <meshStandardMaterial {...matProps} />
       </mesh>
     </group>
   );
@@ -288,6 +313,55 @@ function CirclingSeagulls() {
   );
 }
 
+/**
+ * Twinkling Night Sky Starfield Dome (1 InstancedMesh draw call, visible on clear starry nights!)
+ */
+function StarryNightSky() {
+  const starsRef = useRef<THREE.InstancedMesh>(null);
+  const starCount = 180;
+  const stars = useMemo(() => {
+    const arr: Array<{ x: number; y: number; z: number; size: number; phase: number; speed: number }> = [];
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const elev = 0.14 + Math.random() * 0.82; // above ocean horizon
+      const r = 175 + Math.random() * 45;
+      const horiz = Math.cos(elev * (Math.PI / 2)) * r;
+      arr.push({
+        x: Math.cos(theta) * horiz,
+        y: Math.sin(elev * (Math.PI / 2)) * r,
+        z: Math.sin(theta) * horiz,
+        size: 0.45 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.4 + Math.random() * 2.2,
+      });
+    }
+    return arr;
+  }, []);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useFrame((state) => {
+    if (!starsRef.current) return;
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < starCount; i++) {
+      const s = stars[i];
+      const twinkle = s.size * (0.65 + 0.35 * Math.sin(t * s.speed + s.phase));
+      dummy.position.set(s.x, s.y, s.z);
+      dummy.scale.setScalar(twinkle);
+      dummy.updateMatrix();
+      starsRef.current.setMatrixAt(i, dummy.matrix);
+    }
+    starsRef.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={starsRef} args={[undefined, undefined, starCount]} frustumCulled={false}>
+      <octahedronGeometry args={[1, 0]} />
+      <meshBasicMaterial color="#eef6ff" fog={false} />
+    </instancedMesh>
+  );
+}
+
 export function ExteriorWorld({ weather }: ExteriorWorldProps) {
   const cloudsRef = useRef<THREE.Group>(null);
   const sunHaloRef = useRef<THREE.Mesh>(null);
@@ -343,16 +417,46 @@ export function ExteriorWorld({ weather }: ExteriorWorldProps) {
   });
 
   const oceanMainColor =
-    weather === 'sunny' ? '#1986b5' : weather === 'sunset' ? '#1e4a69' : '#123547';
+    weather === 'sunny'
+      ? '#1986b5'
+      : weather === 'sunset'
+      ? '#1e4a69'
+      : weather === 'night'
+      ? '#0c2740'
+      : '#123547';
   const oceanDeepColor =
-    weather === 'sunny' ? '#0e608a' : weather === 'sunset' ? '#142f47' : '#0b2230';
+    weather === 'sunny'
+      ? '#0e608a'
+      : weather === 'sunset'
+      ? '#142f47'
+      : weather === 'night'
+      ? '#071729'
+      : '#0b2230';
   const waveCrestColor =
-    weather === 'sunny' ? '#c8f1ff' : weather === 'sunset' ? '#ffd7b0' : '#7ea5b8';
+    weather === 'sunny'
+      ? '#c8f1ff'
+      : weather === 'sunset'
+      ? '#ffd7b0'
+      : weather === 'night'
+      ? '#90c8eb'
+      : '#7ea5b8';
 
   const peakColor =
-    weather === 'sunny' ? '#6d9cb0' : weather === 'sunset' ? '#70556b' : '#263c47';
+    weather === 'sunny'
+      ? '#6d9cb0'
+      : weather === 'sunset'
+      ? '#70556b'
+      : weather === 'night'
+      ? '#192d42'
+      : '#263c47';
   const cloudColor =
-    weather === 'sunny' ? '#ffffff' : weather === 'sunset' ? '#ffb78a' : '#526575';
+    weather === 'sunny'
+      ? '#ffffff'
+      : weather === 'sunset'
+      ? '#ffb78a'
+      : weather === 'night'
+      ? '#2d435c'
+      : '#526575';
 
   return (
     <group>
@@ -396,6 +500,23 @@ export function ExteriorWorld({ weather }: ExteriorWorldProps) {
         </group>
       )}
 
+      {/* Shimmering Silver Moonbeam Reflection Path on the Night Ocean */}
+      {weather === 'night' && (
+        <group position={[58, -1.59, 14]} rotation={[0, -0.18, 0]}>
+          {[0, 14, 28, 42, 56, 70].map((dx, i) => (
+            <mesh key={dx} position={[dx - 26, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[8.5, 3.6 + i * 1.1]} />
+              <meshBasicMaterial
+                color="#cfe8ff"
+                transparent
+                opacity={0.2 - i * 0.018}
+                fog={false}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
+
       {/* ================= ICONIC SEA LIGHTHOUSE ON ROCKY ISLET ================= */}
       {/* Positioned clearly in view out the panoramic right window & outdoor ship bow deck */}
       <SeaLighthouse position={[46, -1.7, 15]} weather={weather} />
@@ -410,10 +531,10 @@ export function ExteriorWorld({ weather }: ExteriorWorldProps) {
         </group>
       ))}
 
-      {/* ================= CIRCLING SEAGULLS ================= */}
-      <CirclingSeagulls />
+      {/* ================= CIRCLING SEAGULLS (daytime & golden hour) ================= */}
+      {(weather === 'sunny' || weather === 'sunset') && <CirclingSeagulls />}
 
-      {/* ================= RADIANT SUN OVER THE SEA HORIZON ================= */}
+      {/* ================= RADIANT SUN, FULL MOON & STARRY NIGHT SKY ================= */}
       {weather === 'sunset' && (
         <group position={[145, 22, 10]}>
           <mesh>
@@ -444,13 +565,34 @@ export function ExteriorWorld({ weather }: ExteriorWorldProps) {
         </group>
       )}
 
+      {weather === 'night' && (
+        <>
+          <StarryNightSky />
+          {/* Luminous Silver-Cream Full Moon over the Night Sea */}
+          <group position={[118, 46, 24]}>
+            <mesh>
+              <sphereGeometry args={[7.2, 20, 16]} />
+              <meshBasicMaterial color="#f5f8ff" fog={false} />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[11.5, 18, 14]} />
+              <meshBasicMaterial color="#9cc8ff" transparent opacity={0.22} fog={false} />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[17.5, 16, 12]} />
+              <meshBasicMaterial color="#6ca6eb" transparent opacity={0.09} fog={false} />
+            </mesh>
+          </group>
+        </>
+      )}
+
       {/* ================= DRIFTING SEA CLOUDS ================= */}
       <group ref={cloudsRef}>
-        <LowPolyCloud position={[82, 34, 20]} scale={1.9} color={cloudColor} />
-        <LowPolyCloud position={[68, 39, -46]} scale={1.7} color={cloudColor} />
-        <LowPolyCloud position={[-36, 36, -72]} scale={1.8} color={cloudColor} />
-        <LowPolyCloud position={[-80, 33, 16]} scale={1.7} color={cloudColor} />
-        <LowPolyCloud position={[-20, 36, 78]} scale={1.8} color={cloudColor} />
+        <LowPolyCloud position={[82, 34, 20]} scale={1.9} color={cloudColor} isNight={weather === 'night'} />
+        <LowPolyCloud position={[68, 39, -46]} scale={1.7} color={cloudColor} isNight={weather === 'night'} />
+        <LowPolyCloud position={[-36, 36, -72]} scale={1.8} color={cloudColor} isNight={weather === 'night'} />
+        <LowPolyCloud position={[-80, 33, 16]} scale={1.7} color={cloudColor} isNight={weather === 'night'} />
+        <LowPolyCloud position={[-20, 36, 78]} scale={1.8} color={cloudColor} isNight={weather === 'night'} />
       </group>
     </group>
   );

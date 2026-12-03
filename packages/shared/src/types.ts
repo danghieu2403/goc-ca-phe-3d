@@ -1,4 +1,4 @@
-export type WeatherMode = 'sunny' | 'sunset' | 'rain';
+export type WeatherMode = 'sunny' | 'sunset' | 'night' | 'rain';
 
 export type DrinkType =
   | 'iced_milk_coffee'

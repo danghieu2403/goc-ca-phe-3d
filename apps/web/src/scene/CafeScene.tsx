@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useCallback, useEffect, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { BAR_ORDER_POINT, isNearBarCounter, type SeatDef } from '@cafe3d/shared';
@@ -12,6 +12,25 @@ import { CafeArchitecture } from './CafeArchitecture';
 import { CafeFurniture } from './CafeFurniture';
 import { ExteriorWorld } from './ExteriorWorld';
 import { LightingWeather } from './LightingWeather';
+
+/**
+ * Automatically widens vertical FOV slightly on portrait mobile screens
+ * so the 3D café, ship, and UKVN bow flag stay sharp & spacious instead of zoomed-in.
+ */
+function ResponsiveCameraFov() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const aspect = size.width / Math.max(1, size.height);
+      const targetFov = aspect < 0.75 ? 60 : aspect < 1 ? 54 : 46;
+      if (Math.abs(camera.fov - targetFov) > 0.5) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+  }, [camera, size.width, size.height]);
+  return null;
+}
 
 export function CafeScene() {
   const [lowQuality, setLowQuality] = useState(false);
@@ -94,11 +113,19 @@ export function CafeScene() {
     <div className="fixed inset-0 h-full w-full">
       <Canvas
         shadows={!lowQuality}
-        dpr={lowQuality ? 1 : [1, 1.5]}
+        dpr={lowQuality ? [1, 1.75] : [1, 2.5]}
         camera={{ fov: 46, near: 0.1, far: 440, position: [12, 8.5, 13] }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.04,
+        }}
       >
+        <ResponsiveCameraFov />
         <PerformanceMonitor
+          bounds={() => [24, 52]}
+          flipflops={2}
           onDecline={() => setLowQuality(true)}
           onIncline={() => setLowQuality(false)}
         />

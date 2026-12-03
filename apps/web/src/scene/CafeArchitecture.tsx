@@ -75,9 +75,10 @@ function PendantLamp({
       <mesh position={[0, -0.06, 0]}>
         <sphereGeometry args={[0.095, 8, 8]} />
         <meshStandardMaterial
-          color="#fff1c4"
-          emissive="#ffae42"
-          emissiveIntensity={isLit ? 2.4 : 0.45}
+          color={isLit ? '#fff1c4' : '#cbd4d6'}
+          emissive={isLit ? '#ffae42' : '#000000'}
+          emissiveIntensity={isLit ? 2.4 : 0}
+          roughness={isLit ? 0.45 : 0.25}
         />
       </mesh>
     </group>
@@ -133,7 +134,13 @@ function OakBarrel({ position, scale = 1 }: { position: [number, number, number]
 /**
  * Captain's Wooden Ship Wheel (Bánh Lái Tàu Gỗ) + Brass Compass Binnacle at Foredeck Overlook
  */
-function ShipHelmWheel({ position }: { position: [number, number, number] }) {
+function ShipHelmWheel({
+  position,
+  isWarmLit,
+}: {
+  position: [number, number, number];
+  isWarmLit: boolean;
+}) {
   const wheelRef = useRef<THREE.Group>(null);
 
   useFrame((state) => {
@@ -157,7 +164,11 @@ function ShipHelmWheel({ position }: { position: [number, number, number] }) {
       </mesh>
       <mesh position={[0, 1.26, 0.02]}>
         <cylinderGeometry args={[0.13, 0.13, 0.02, 10]} />
-        <meshStandardMaterial color="#f2efe6" emissive="#ffe599" emissiveIntensity={0.4} />
+        <meshStandardMaterial
+          color="#f2efe6"
+          emissive={isWarmLit ? '#ffe599' : '#000000'}
+          emissiveIntensity={isWarmLit ? 0.5 : 0}
+        />
       </mesh>
 
       {/* Rotating Wooden 8-Spoke Ship Wheel facing the Captain (-Z) */}
@@ -342,9 +353,10 @@ function WoodenShipStructure({ isWarmLit }: { isWarmLit: boolean }) {
         <mesh>
           <sphereGeometry args={[0.22, 8, 8]} />
           <meshStandardMaterial
-            color="#fff4cc"
-            emissive="#ffae38"
-            emissiveIntensity={isWarmLit ? 2.6 : 0.45}
+            color={isWarmLit ? '#fff4cc' : '#cbd4d6'}
+            emissive={isWarmLit ? '#ffae38' : '#000000'}
+            emissiveIntensity={isWarmLit ? 2.6 : 0}
+            roughness={isWarmLit ? 0.45 : 0.25}
           />
         </mesh>
       </group>
@@ -369,7 +381,7 @@ function WoodenShipStructure({ isWarmLit }: { isWarmLit: boolean }) {
       <BowLogoFlag position={[-0.42, -0.02, 17.3]} rotationY={-0.36} />
 
       {/* Captain's Ship Wheel (Bánh Lái Tàu) overlooking the Bow & Ocean */}
-      <ShipHelmWheel position={[0, 0, 9.25]} />
+      <ShipHelmWheel position={[0, 0, 9.25]} isWarmLit={isWarmLit} />
 
       {/* Oak Barrels & Coiled Rope Props on the Fore-Bow Deck */}
       <OakBarrel position={[-5.2, 0.04, 11.4]} scale={1.0} />
@@ -399,9 +411,10 @@ function WoodenShipStructure({ isWarmLit }: { isWarmLit: boolean }) {
           <mesh>
             <sphereGeometry args={[0.2, 8, 8]} />
             <meshStandardMaterial
-              color="#fff4cc"
-              emissive="#ffae38"
-              emissiveIntensity={isWarmLit ? 2.4 : 0.4}
+              color={isWarmLit ? '#fff4cc' : '#cbd4d6'}
+              emissive={isWarmLit ? '#ffae38' : '#000000'}
+              emissiveIntensity={isWarmLit ? 2.4 : 0}
+              roughness={isWarmLit ? 0.45 : 0.25}
             />
           </mesh>
         </group>
@@ -926,14 +939,15 @@ export function CafeArchitecture({
         </group>
       ))}
 
-      {/* Warm Fairy String Lights across Ship Foredeck */}
+      {/* Warm Fairy String Lights across Ship Foredeck (switched completely OFF in bright sunny daylight) */}
       {stringBulbs.map((pos, i) => (
         <mesh key={i} position={pos}>
           <sphereGeometry args={[0.085, 7, 7]} />
           <meshStandardMaterial
-            color="#fff2c2"
-            emissive="#ffae38"
-            emissiveIntensity={isWarmLit ? 2.8 : 0.3}
+            color={isWarmLit ? '#fff2c2' : '#cad3d6'}
+            emissive={isWarmLit ? '#ffae38' : '#000000'}
+            emissiveIntensity={isWarmLit ? 2.8 : 0}
+            roughness={isWarmLit ? 0.45 : 0.22}
           />
         </mesh>
       ))}
@@ -1025,7 +1039,15 @@ export function CafeArchitecture({
             <mesh position={[0, 0, -0.02]}>
               <circleGeometry args={[0.47, 16]} />
               <meshStandardMaterial
-                color={weather === 'sunny' ? '#84cbe8' : weather === 'sunset' ? '#d98873' : '#355366'}
+                color={
+                  weather === 'sunny'
+                    ? '#84cbe8'
+                    : weather === 'sunset'
+                    ? '#d98873'
+                    : weather === 'night'
+                    ? '#132740'
+                    : '#355366'
+                }
                 roughness={0.15}
                 metalness={0.2}
               />
@@ -1082,9 +1104,10 @@ export function CafeArchitecture({
         <mesh position={[-2.3, 3.1, 0.22]}>
           <sphereGeometry args={[0.13, 8, 8]} />
           <meshStandardMaterial
-            color="#fff2c2"
-            emissive="#ffae38"
-            emissiveIntensity={isWarmLit ? 2.4 : 0.4}
+            color={isWarmLit ? '#fff2c2' : '#cbd4d6'}
+            emissive={isWarmLit ? '#ffae38' : '#000000'}
+            emissiveIntensity={isWarmLit ? 2.4 : 0}
+            roughness={isWarmLit ? 0.45 : 0.25}
           />
         </mesh>
 
@@ -1107,9 +1130,10 @@ export function CafeArchitecture({
         <mesh position={[2.3, 3.1, 0.22]}>
           <sphereGeometry args={[0.13, 8, 8]} />
           <meshStandardMaterial
-            color="#fff2c2"
-            emissive="#ffae38"
-            emissiveIntensity={isWarmLit ? 2.4 : 0.4}
+            color={isWarmLit ? '#fff2c2' : '#cbd4d6'}
+            emissive={isWarmLit ? '#ffae38' : '#000000'}
+            emissiveIntensity={isWarmLit ? 2.4 : 0}
+            roughness={isWarmLit ? 0.45 : 0.25}
           />
         </mesh>
 

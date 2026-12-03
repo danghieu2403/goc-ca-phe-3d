@@ -662,12 +662,11 @@ export function LowPolyAvatar({
         </group>
       </group>
 
-      {/* Overhead Nametag, Speech Bubble & Emote via Drei Html */}
+      {/* Overhead Nametag, Speech Bubble & Emote via Drei Html (native 1:1 DPR, zero CSS scale blur!) */}
       {showLabel && (
         <Html
           position={[0, isSeated ? 2.02 : 2.3, 0]}
           center
-          distanceFactor={11}
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}
         >

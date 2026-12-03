@@ -242,12 +242,11 @@ export function BaristaNpc({ position, onInteract }: BaristaNpcProps) {
         </group>
       </group>
 
-      {/* Barista Nametag & Friendly Speech Bubble (mounts cleanly after entering café) */}
+      {/* Barista Nametag & Friendly Speech Bubble (native 1:1 DPR, crisp on mobile!) */}
       {joined && (
         <Html
           position={[0, 1.96, 0]}
           center
-          distanceFactor={11}
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}
         >
