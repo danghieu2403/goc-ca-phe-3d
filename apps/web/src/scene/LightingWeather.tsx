@@ -23,35 +23,35 @@ const WEATHER_PRESETS: Record<
   }
 > = {
   sunny: {
-    bg: new THREE.Color('#cde6e3'),
-    fog: new THREE.Color('#d9ece9'),
-    sunColor: new THREE.Color('#fff9ea'),
-    sunIntensity: 2.3,
-    sunPos: [14, 16, 8],
-    hemiSky: new THREE.Color('#eefaf6'),
-    hemiGround: new THREE.Color('#8e9c84'),
+    bg: new THREE.Color('#9ad4f0'),
+    fog: new THREE.Color('#bce2f4'),
+    sunColor: new THREE.Color('#fff9e6'),
+    sunIntensity: 2.35,
+    sunPos: [18, 18, 10],
+    hemiSky: new THREE.Color('#e0f6ff'),
+    hemiGround: new THREE.Color('#3b7b99'),
     hemiIntensity: 1.5,
     lampIntensity: 8,
   },
   sunset: {
-    bg: new THREE.Color('#7a4b5c'),
-    fog: new THREE.Color('#8c5760'),
+    bg: new THREE.Color('#7c4c60'),
+    fog: new THREE.Color('#965c67'),
     sunColor: new THREE.Color('#ffb170'),
     sunIntensity: 2.05,
-    sunPos: [26, 9, 12],
+    sunPos: [28, 9, 10],
     hemiSky: new THREE.Color('#ffc496'),
-    hemiGround: new THREE.Color('#4f5e4d'),
+    hemiGround: new THREE.Color('#375369'),
     hemiIntensity: 1.35,
     lampIntensity: 26,
   },
   rain: {
-    bg: new THREE.Color('#1c2a29'),
-    fog: new THREE.Color('#223332'),
-    sunColor: new THREE.Color('#a6c9c4'),
+    bg: new THREE.Color('#1a2d3b'),
+    fog: new THREE.Color('#233c4d'),
+    sunColor: new THREE.Color('#9dc2d6'),
     sunIntensity: 1.0,
     sunPos: [10, 14, 6],
-    hemiSky: new THREE.Color('#8bb0aa'),
-    hemiGround: new THREE.Color('#415445'),
+    hemiSky: new THREE.Color('#7ca3b8'),
+    hemiGround: new THREE.Color('#1d3d4f'),
     hemiIntensity: 1.15,
     lampIntensity: 32,
   },
@@ -172,7 +172,7 @@ export function LightingWeather({ weather, lowQuality }: LightingWeatherProps) {
 
   return (
     <>
-      <fog attach="fog" args={['#8c5760', 80, 250]} />
+      <fog attach="fog" args={['#965c67', 88, 255]} />
 
       <hemisphereLight ref={hemiRef} args={['#f7a278', '#3c2620', 0.65]} />
 

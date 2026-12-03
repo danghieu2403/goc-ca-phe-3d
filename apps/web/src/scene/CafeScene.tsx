@@ -95,7 +95,7 @@ export function CafeScene() {
       <Canvas
         shadows={!lowQuality}
         dpr={lowQuality ? 1 : [1, 1.5]}
-        camera={{ fov: 46, near: 0.1, far: 380, position: [12, 8.5, 13] }}
+        camera={{ fov: 46, near: 0.1, far: 440, position: [12, 8.5, 13] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <PerformanceMonitor

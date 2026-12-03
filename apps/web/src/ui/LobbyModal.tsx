@@ -91,13 +91,13 @@ export function LobbyModal() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30">
               <Coffee className="h-3.5 w-3.5" />
-              <span>Không Gian Cà Phê 3D Online</span>
+              <span>Thuyền Cà Phê 3D · Hội Thủy Thủ</span>
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-amber-50 sm:text-3xl">
-              Góc Cà Phê Chill
+              Góc Cà Phê Trên Biển
             </h1>
             <p className="mt-1 text-xs text-amber-200/75 sm:text-sm">
-              Vào bằng link, chọn chỗ ngồi, nghe Lofi & trò chuyện như đang ngồi chung quán.
+              Lên con thuyền gỗ giữa đại dương xanh ngát, ngắm hải đăng, nghe Lofi & trò chuyện cùng cả đội.
             </p>
           </div>
           <button
@@ -292,7 +292,7 @@ export function LobbyModal() {
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 py-3.5 text-sm font-bold text-[#23140b] shadow-lg shadow-amber-900/30 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
         >
           <Coffee className="h-4 w-4" />
-          <span>{joining ? 'Đang mở cửa quán...' : 'Bước vào quán cà phê'}</span>
+          <span>{joining ? 'Đang lên tàu...' : 'Lên thuyền vào quán cà phê'}</span>
         </button>
 
         <p className="mt-3 text-center text-[11px] text-amber-200/50">

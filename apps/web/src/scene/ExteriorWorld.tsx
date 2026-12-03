@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { WeatherMode } from '@cafe3d/shared';
@@ -7,180 +7,203 @@ interface ExteriorWorldProps {
   weather: WeatherMode;
 }
 
-interface HouseSpec {
-  pos: [number, number, number];
-  rotY: number;
-  width: number;
-  height: number;
-  depth: number;
-  wallColor: string;
-  roofColor: string;
-  roofStyle: 'gable' | 'flat';
-}
-
-// Sparse, thoughtfully spaced neighborhood cottages (removed all back houses & the 2 closest front red/green roof houses!)
-const NEIGHBORHOOD_HOUSES: HouseSpec[] = [
-  // Front street — far-left & far-right only, keeping the entire front entrance view wide open
-  {
-    pos: [-20.5, 0, 23.8],
-    rotY: Math.PI,
-    width: 5.8,
-    height: 4.9,
-    depth: 4.8,
-    wallColor: '#e6decb',
-    roofColor: '#8d5642',
-    roofStyle: 'gable',
-  },
-  {
-    pos: [14.8, 0, 25.5],
-    rotY: -Math.PI * 0.78,
-    width: 5.0,
-    height: 4.0,
-    depth: 4.5,
-    wallColor: '#d8cfc0',
-    roofColor: '#4e6352',
-    roofStyle: 'flat',
-  },
-
-  // Across the right side-street — only 2 spaced cottages so the panoramic window has a wide view of the far mountains & setting sun
-  {
-    pos: [26.0, 0, -13.0],
-    rotY: -Math.PI / 2,
-    width: 5.4,
-    height: 4.8,
-    depth: 4.6,
-    wallColor: '#e8e0cf',
-    roofColor: '#8f5944',
-    roofStyle: 'gable',
-  },
-  {
-    pos: [26.0, 0, 10.5],
-    rotY: -Math.PI / 2,
-    width: 5.0,
-    height: 4.1,
-    depth: 4.4,
-    wallColor: '#dfd1bd',
-    roofColor: '#485d4c',
-    roofStyle: 'flat',
-  },
-
-  // Single quiet cottage far on the left side
-  {
-    pos: [-23.5, 0, 3.5],
-    rotY: Math.PI / 2,
-    width: 5.4,
-    height: 4.4,
-    depth: 4.6,
-    wallColor: '#e3dbc9',
-    roofColor: '#4b614e',
-    roofStyle: 'gable',
-  },
-];
-
-interface MountainSpec {
+interface DistantPeakSpec {
   pos: [number, number, number];
   radius: number;
   height: number;
-  layer: 'near' | 'far';
   rotY: number;
 }
 
-// Distant serene mountain range ONLY on the far right & back-right horizon (no front or left mountains!)
-const MOUNTAINS: MountainSpec[] = [
-  // Far panoramic horizon peaks framing the distant sunset sun
-  { pos: [122, 0, -24], radius: 38, height: 35, layer: 'far', rotY: 0.4 },
-  { pos: [124, 0, 38], radius: 36, height: 31, layer: 'far', rotY: 1.1 },
-  { pos: [92, 0, -82], radius: 40, height: 33, layer: 'far', rotY: 0.25 },
-  { pos: [38, 0, -106], radius: 38, height: 28, layer: 'far', rotY: 0.7 },
-
-  // Mid-distant foothills forming a gentle valley saddle right below the setting sun
-  { pos: [96, 0, -10], radius: 24, height: 17, layer: 'near', rotY: 0.8 },
-  { pos: [100, 0, 30], radius: 26, height: 18, layer: 'near', rotY: 1.4 },
+// A few serene, misty distant mountain peaks rising softly out of the far ocean horizon
+const DISTANT_SEA_PEAKS: DistantPeakSpec[] = [
+  { pos: [148, -1.8, -42], radius: 42, height: 34, rotY: 0.4 },
+  { pos: [152, -1.8, 48], radius: 38, height: 28, rotY: 1.1 },
+  { pos: [108, -1.8, -112], radius: 44, height: 32, rotY: 0.25 },
+  { pos: [28, -1.8, -138], radius: 40, height: 26, rotY: 0.75 },
+  { pos: [118, -1.8, 108], radius: 36, height: 24, rotY: 1.5 },
 ];
 
-function SmallBuilding({ spec, isLit }: { spec: HouseSpec; isLit: boolean }) {
-  const { pos, rotY, width, height, depth, wallColor, roofColor, roofStyle } = spec;
-  const winCols = width > 5.4 ? [-1.5, 0, 1.5] : [-1.1, 1.1];
-  const winRows = height > 4.6 ? [1.7, 3.4] : [1.85];
+/**
+ * Iconic Striped Sea Lighthouse perched on a Rocky Ocean Islet
+ * with a slowly rotating golden light beam!
+ */
+function SeaLighthouse({
+  position,
+  weather,
+}: {
+  position: [number, number, number];
+  weather: WeatherMode;
+}) {
+  const beamGroupRef = useRef<THREE.Group>(null);
+  const surfRef = useRef<THREE.Mesh>(null);
+  const isDramatic = weather !== 'sunny';
 
-  return (
-    <group position={pos} rotation={[0, rotY, 0]}>
-      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color={wallColor} roughness={0.88} />
-      </mesh>
-      <mesh position={[0, 0.35, 0]}>
-        <boxGeometry args={[width + 0.14, 0.7, depth + 0.14]} />
-        <meshStandardMaterial color="#6e655c" roughness={0.92} />
-      </mesh>
-      {roofStyle === 'gable' ? (
-        <mesh position={[0, height + 1.15, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[Math.max(width, depth) * 0.78, 2.3, 4]} />
-          <meshStandardMaterial color={roofColor} roughness={0.82} flatShading />
-        </mesh>
-      ) : (
-        <mesh position={[0, height + 0.22, 0]} castShadow>
-          <boxGeometry args={[width + 0.36, 0.44, depth + 0.36]} />
-          <meshStandardMaterial color={roofColor} roughness={0.82} />
-        </mesh>
-      )}
-      <mesh position={[0, 0.95, depth / 2 + 0.04]}>
-        <boxGeometry args={[1.05, 1.85, 0.08]} />
-        <meshStandardMaterial color="#593f2b" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 2.02, depth / 2 + 0.38]} rotation={[0.3, 0, 0]}>
-        <boxGeometry args={[1.7, 0.1, 0.75]} />
-        <meshStandardMaterial color={roofColor} roughness={0.8} />
-      </mesh>
-      {winRows.map((wy) =>
-        winCols.map((wx) => {
-          if (wy < 2.2 && Math.abs(wx) < 0.4) return null;
-          return (
-            <group key={`${wy}_${wx}`} position={[wx, wy, depth / 2 + 0.04]}>
-              <mesh>
-                <boxGeometry args={[0.92, 1.02, 0.06]} />
-                <meshStandardMaterial color="#4a382b" roughness={0.8} />
-              </mesh>
-              <mesh position={[0, 0, 0.03]}>
-                <boxGeometry args={[0.74, 0.84, 0.02]} />
-                <meshStandardMaterial
-                  color={isLit ? '#ffdf9e' : '#a9c7d9'}
-                  emissive={isLit ? '#ffae42' : '#000000'}
-                  emissiveIntensity={isLit ? 1.5 : 0}
-                  roughness={0.25}
-                />
-              </mesh>
-            </group>
-          );
-        })
-      )}
-    </group>
-  );
-}
+  useFrame((state, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    if (beamGroupRef.current) {
+      beamGroupRef.current.rotation.y += dt * 0.55;
+    }
+    if (surfRef.current) {
+      const s = 1 + Math.sin(state.clock.elapsedTime * 1.9) * 0.035;
+      surfRef.current.scale.set(s, s, 1);
+    }
+  });
 
-function StreetLamp({ position, isLit }: { position: [number, number, number]; isLit: boolean }) {
   return (
     <group position={position}>
-      <mesh position={[0, 2.1, 0]} castShadow>
-        <cylinderGeometry args={[0.065, 0.1, 4.2, 6]} />
-        <meshStandardMaterial color="#2b382d" roughness={0.7} />
+      {/* Animated white sea-foam surf ring around rocky islet */}
+      <mesh ref={surfRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]}>
+        <ringGeometry args={[7.4, 9.2, 18]} />
+        <meshBasicMaterial color="#e8f7ff" transparent opacity={0.48} />
       </mesh>
-      <mesh position={[0, 4.15, 0.35]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.75, 6]} />
-        <meshStandardMaterial color="#2b382d" roughness={0.7} />
+
+      {/* Low-poly Rocky Sea Islet */}
+      <mesh position={[0, 1.4, 0]} receiveShadow>
+        <cylinderGeometry args={[5.8, 8.2, 3.0, 9]} />
+        <meshStandardMaterial color="#5c6361" roughness={0.95} flatShading />
       </mesh>
-      <mesh position={[0, 4.12, 0.68]}>
-        <coneGeometry args={[0.24, 0.18, 7]} />
-        <meshStandardMaterial color="#2b382d" flatShading />
+      <mesh position={[-2.6, 2.2, 2.2]}>
+        <dodecahedronGeometry args={[2.5, 0]} />
+        <meshStandardMaterial color="#4e5654" roughness={0.95} flatShading />
       </mesh>
-      <mesh position={[0, 3.92, 0.68]}>
-        <sphereGeometry args={[0.16, 8, 8]} />
+      <mesh position={[3.2, 1.8, -2.0]}>
+        <dodecahedronGeometry args={[2.2, 0]} />
+        <meshStandardMaterial color="#676e6b" roughness={0.95} flatShading />
+      </mesh>
+      {/* Mossy grassy island top */}
+      <mesh position={[0, 2.92, 0]}>
+        <cylinderGeometry args={[5.5, 5.9, 0.35, 9]} />
         <meshStandardMaterial
-          color="#fff4cc"
-          emissive="#ffb444"
-          emissiveIntensity={isLit ? 2.6 : 0.2}
+          color={weather === 'rain' ? '#2e473a' : '#4a7052'}
+          roughness={0.92}
+          flatShading
         />
       </mesh>
+
+      {/* Tiny Keeper's White Cottage beside Lighthouse */}
+      <group position={[-2.6, 3.1, -1.6]} rotation={[0, 0.4, 0]}>
+        <mesh position={[0, 1.0, 0]}>
+          <boxGeometry args={[2.6, 2.0, 2.2]} />
+          <meshStandardMaterial color="#f2ece0" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 2.55, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <coneGeometry args={[2.15, 1.3, 4]} />
+          <meshStandardMaterial color="#b9483b" roughness={0.8} flatShading />
+        </mesh>
+        {/* Warm glowing keeper window */}
+        <mesh position={[0, 1.1, 1.13]}>
+          <boxGeometry args={[0.7, 0.7, 0.04]} />
+          <meshStandardMaterial
+            color={isDramatic ? '#ffe49e' : '#9cc3d9'}
+            emissive={isDramatic ? '#ffb03b' : '#000000'}
+            emissiveIntensity={isDramatic ? 1.8 : 0}
+          />
+        </mesh>
+      </group>
+
+      {/* Two Coastal Pine Trees on Islet */}
+      {[
+        [3.1, 3.0, 1.8, 0.9],
+        [-3.4, 3.0, 2.4, 0.75],
+      ].map(([tx, ty, tz, sc], idx) => (
+        <group key={idx} position={[tx, ty, tz]} scale={sc}>
+          <mesh position={[0, 0.7, 0]}>
+            <cylinderGeometry args={[0.14, 0.2, 1.4, 6]} />
+            <meshStandardMaterial color="#593f2b" flatShading />
+          </mesh>
+          <mesh position={[0, 1.9, 0]}>
+            <coneGeometry args={[1.0, 2.0, 6]} />
+            <meshStandardMaterial color="#3c6344" flatShading />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Classic Red & White Striped Lighthouse Tower */}
+      <group position={[0.6, 3.0, 0.2]}>
+        {/* Stone base plinth */}
+        <mesh position={[0, 0.9, 0]}>
+          <cylinderGeometry args={[2.0, 2.35, 1.8, 12]} />
+          <meshStandardMaterial color="#d9d5cc" roughness={0.88} flatShading />
+        </mesh>
+        {/* Alternating red & white tapered tower rings */}
+        <mesh position={[0, 3.1, 0]}>
+          <cylinderGeometry args={[1.72, 2.0, 2.6, 12]} />
+          <meshStandardMaterial color="#c44536" roughness={0.78} flatShading />
+        </mesh>
+        <mesh position={[0, 5.7, 0]}>
+          <cylinderGeometry args={[1.48, 1.72, 2.6, 12]} />
+          <meshStandardMaterial color="#f5f0e6" roughness={0.8} flatShading />
+        </mesh>
+        <mesh position={[0, 8.3, 0]}>
+          <cylinderGeometry args={[1.28, 1.48, 2.6, 12]} />
+          <meshStandardMaterial color="#c44536" roughness={0.78} flatShading />
+        </mesh>
+        <mesh position={[0, 10.6, 0]}>
+          <cylinderGeometry args={[1.14, 1.28, 2.0, 12]} />
+          <meshStandardMaterial color="#f5f0e6" roughness={0.8} flatShading />
+        </mesh>
+
+        {/* Observation Gallery Deck & Dark Iron Railing */}
+        <mesh position={[0, 11.75, 0]}>
+          <cylinderGeometry args={[1.65, 1.35, 0.35, 12]} />
+          <meshStandardMaterial color="#27322d" roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 12.25, 0]}>
+          <cylinderGeometry args={[1.62, 1.62, 0.55, 12, 1, true]} />
+          <meshStandardMaterial color="#27322d" wireframe />
+        </mesh>
+
+        {/* Glass Lantern Room + Glowing Beacon Core */}
+        <mesh position={[0, 12.9, 0]}>
+          <cylinderGeometry args={[1.0, 1.0, 1.9, 10]} />
+          <meshPhysicalMaterial
+            color="#fff6d6"
+            transparent
+            opacity={0.35}
+            roughness={0.1}
+          />
+        </mesh>
+        <mesh position={[0, 12.9, 0]}>
+          <sphereGeometry args={[0.68, 12, 10]} />
+          <meshBasicMaterial color="#fff3b0" fog={false} />
+        </mesh>
+
+        {/* Conical Red Cupola Roof + Spire */}
+        <mesh position={[0, 14.45, 0]}>
+          <coneGeometry args={[1.26, 1.4, 10]} />
+          <meshStandardMaterial color="#b53d2e" roughness={0.6} flatShading />
+        </mesh>
+        <mesh position={[0, 15.4, 0]}>
+          <cylinderGeometry args={[0.06, 0.1, 0.7, 6]} />
+          <meshStandardMaterial color="#27322d" />
+        </mesh>
+
+        {/* Slowly Rotating Twin Lighthouse Light Beams! */}
+        <group ref={beamGroupRef} position={[0, 12.9, 0]}>
+          <mesh position={[14, -0.8, 0]} rotation={[0, 0, Math.PI / 2 - 0.06]}>
+            <coneGeometry args={[3.4, 28, 14, 1, true]} />
+            <meshBasicMaterial
+              color="#ffe599"
+              transparent
+              opacity={isDramatic ? 0.24 : 0.08}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+              fog={false}
+            />
+          </mesh>
+          <mesh position={[-14, -0.8, 0]} rotation={[0, 0, -Math.PI / 2 + 0.06]}>
+            <coneGeometry args={[3.4, 28, 14, 1, true]} />
+            <meshBasicMaterial
+              color="#ffe599"
+              transparent
+              opacity={isDramatic ? 0.24 : 0.08}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+              fog={false}
+            />
+          </mesh>
+        </group>
+      </group>
     </group>
   );
 }
@@ -197,17 +220,70 @@ function LowPolyCloud({
   return (
     <group position={position} scale={scale}>
       <mesh position={[0, 0, 0]}>
-        <dodecahedronGeometry args={[3.2, 0]} />
+        <dodecahedronGeometry args={[3.4, 0]} />
         <meshStandardMaterial color={color} roughness={0.95} flatShading fog={false} />
       </mesh>
-      <mesh position={[-2.8, -0.45, 0.2]}>
-        <dodecahedronGeometry args={[2.3, 0]} />
+      <mesh position={[-2.9, -0.45, 0.2]}>
+        <dodecahedronGeometry args={[2.4, 0]} />
         <meshStandardMaterial color={color} roughness={0.95} flatShading fog={false} />
       </mesh>
-      <mesh position={[2.9, -0.35, -0.1]}>
-        <dodecahedronGeometry args={[2.5, 0]} />
+      <mesh position={[3.0, -0.35, -0.1]}>
+        <dodecahedronGeometry args={[2.6, 0]} />
         <meshStandardMaterial color={color} roughness={0.95} flatShading fog={false} />
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * Graceful Low-Poly Seagulls circling peacefully over the ocean
+ */
+function CirclingSeagulls() {
+  const flockRef = useRef<THREE.Group>(null);
+  const birds = useMemo(
+    () => [
+      { r: 26, h: 14, angle: 0.4, speed: 0.24 },
+      { r: 31, h: 16.5, angle: 1.9, speed: 0.2 },
+      { r: 28, h: 12.5, angle: 3.6, speed: 0.22 },
+      { r: 36, h: 18, angle: 5.1, speed: 0.18 },
+    ],
+    []
+  );
+
+  useFrame((state) => {
+    if (!flockRef.current) return;
+    const t = state.clock.elapsedTime;
+    flockRef.current.children.forEach((bird, idx) => {
+      const b = birds[idx];
+      if (!b) return;
+      const a = b.angle + t * b.speed;
+      bird.position.set(
+        Math.cos(a) * b.r + 12,
+        b.h + Math.sin(t * 2.2 + idx) * 0.45,
+        Math.sin(a) * b.r + 8
+      );
+      bird.rotation.y = -a;
+      // Subtle wing flap on left & right wing children
+      const flap = Math.sin(t * 5.2 + idx * 1.4) * 0.28;
+      if (bird.children[0]) bird.children[0].rotation.z = 0.22 + flap;
+      if (bird.children[1]) bird.children[1].rotation.z = -0.22 - flap;
+    });
+  });
+
+  return (
+    <group ref={flockRef}>
+      {birds.map((_, i) => (
+        <group key={i}>
+          <mesh position={[-0.36, 0, 0]}>
+            <boxGeometry args={[0.72, 0.05, 0.22]} />
+            <meshBasicMaterial color="#f8fafc" />
+          </mesh>
+          <mesh position={[0.36, 0, 0]}>
+            <boxGeometry args={[0.72, 0.05, 0.22]} />
+            <meshBasicMaterial color="#f8fafc" />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
@@ -215,208 +291,166 @@ function LowPolyCloud({
 export function ExteriorWorld({ weather }: ExteriorWorldProps) {
   const cloudsRef = useRef<THREE.Group>(null);
   const sunHaloRef = useRef<THREE.Mesh>(null);
-  const isWarmLit = weather !== 'sunny';
+  const wavesRef = useRef<THREE.InstancedMesh>(null);
+
+  const waveCount = 85;
+  const waveData = useMemo(() => {
+    const arr: Array<{ x: number; z: number; len: number; phase: number; speed: number }> = [];
+    for (let i = 0; i < waveCount; i++) {
+      // Distribute shimmering ocean crests all around the ship (keeping clear of the hull footprint!)
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 20 + Math.random() * 115;
+      arr.push({
+        x: Math.cos(angle) * dist,
+        z: Math.sin(angle) * dist + 2,
+        len: 2.2 + Math.random() * 4.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 0.7,
+      });
+    }
+    return arr;
+  }, []);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+    const t = state.clock.elapsedTime;
+
     if (cloudsRef.current) {
       cloudsRef.current.rotation.y += dt * 0.009;
     }
     if (sunHaloRef.current && weather === 'sunset') {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 1.4) * 0.04;
+      const pulse = 1 + Math.sin(t * 1.4) * 0.04;
       sunHaloRef.current.scale.setScalar(pulse);
+    }
+
+    // Gently animate sparkling ocean wave crests across the sea
+    if (wavesRef.current) {
+      for (let i = 0; i < waveCount; i++) {
+        const w = waveData[i];
+        const driftX = w.x + Math.sin(t * 0.35 + w.phase) * 1.4;
+        const bobY = -1.56 + Math.sin(t * w.speed + w.phase) * 0.05;
+        const scalePulse = 0.75 + Math.sin(t * w.speed * 1.2 + w.phase) * 0.25;
+        dummy.position.set(driftX, bobY, w.z);
+        dummy.rotation.set(0, 0.15, 0);
+        dummy.scale.set(w.len * scalePulse, 1, 0.35);
+        dummy.updateMatrix();
+        wavesRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      wavesRef.current.instanceMatrix.needsUpdate = true;
     }
   });
 
-  const roadColor = weather === 'rain' ? '#333b3f' : '#4a4e50';
-  const sidewalkColor = weather === 'rain' ? '#6c736d' : '#b7b3a4';
+  const oceanMainColor =
+    weather === 'sunny' ? '#1986b5' : weather === 'sunset' ? '#1e4a69' : '#123547';
+  const oceanDeepColor =
+    weather === 'sunny' ? '#0e608a' : weather === 'sunset' ? '#142f47' : '#0b2230';
+  const waveCrestColor =
+    weather === 'sunny' ? '#c8f1ff' : weather === 'sunset' ? '#ffd7b0' : '#7ea5b8';
 
-  const mountainNearColor =
-    weather === 'sunny' ? '#4f7556' : weather === 'sunset' ? '#624d5e' : '#2a3e40';
-  const mountainFarColor =
-    weather === 'sunny' ? '#749985' : weather === 'sunset' ? '#7a5469' : '#23333b';
+  const peakColor =
+    weather === 'sunny' ? '#6d9cb0' : weather === 'sunset' ? '#70556b' : '#263c47';
   const cloudColor =
     weather === 'sunny' ? '#ffffff' : weather === 'sunset' ? '#ffb78a' : '#526575';
 
   return (
     <group>
-      {/* ================= ROADS, SIDEWALKS & CROSSWALK ================= */}
-      <mesh position={[0, -0.02, 15.2]} receiveShadow>
-        <boxGeometry args={[150, 0.05, 6.2]} />
-        <meshStandardMaterial color={roadColor} roughness={weather === 'rain' ? 0.3 : 0.92} />
-      </mesh>
-      <mesh position={[17.5, -0.018, 2]} receiveShadow>
-        <boxGeometry args={[5.4, 0.05, 130]} />
-        <meshStandardMaterial color={roadColor} roughness={weather === 'rain' ? 0.3 : 0.92} />
+      {/* ================= VAST DEEP-BLUE OCEAN ================= */}
+      {/* Deep seabed under-layer for rich ocean depth */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.5, 0]}>
+        <planeGeometry args={[520, 520]} />
+        <meshBasicMaterial color={oceanDeepColor} />
       </mesh>
 
-      {/* Pale Stone Sidewalks */}
-      <mesh position={[-12, 0.01, 11.4]} receiveShadow>
-        <boxGeometry args={[52, 0.1, 1.6]} />
-        <meshStandardMaterial color={sidewalkColor} roughness={0.9} />
-      </mesh>
-      <mesh position={[44, 0.01, 11.4]} receiveShadow>
-        <boxGeometry args={[46, 0.1, 1.6]} />
-        <meshStandardMaterial color={sidewalkColor} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.01, 19.1]} receiveShadow>
-        <boxGeometry args={[140, 0.1, 1.7]} />
-        <meshStandardMaterial color={sidewalkColor} roughness={0.9} />
-      </mesh>
-      <mesh position={[14.0, 0.01, -18]} receiveShadow>
-        <boxGeometry args={[1.6, 0.1, 58]} />
-        <meshStandardMaterial color={sidewalkColor} roughness={0.9} />
-      </mesh>
-      <mesh position={[21.0, 0.01, -18]} receiveShadow>
-        <boxGeometry args={[1.6, 0.1, 58]} />
-        <meshStandardMaterial color={sidewalkColor} roughness={0.9} />
+      {/* Main shimmering turquoise-blue ocean surface */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.65, 0]} receiveShadow>
+        <planeGeometry args={[500, 500]} />
+        <meshStandardMaterial
+          color={oceanMainColor}
+          roughness={weather === 'rain' ? 0.28 : 0.2}
+          metalness={0.22}
+        />
       </mesh>
 
-      {/* Dashed Center Road Lines */}
-      {Array.from({ length: 20 }, (_, i) => {
-        const x = -54 + i * 5.8;
-        if (x > 13.5 && x < 21.5) return null;
-        return (
-          <mesh key={`fl_${i}`} position={[x, 0.012, 15.2]}>
-            <boxGeometry args={[2.6, 0.01, 0.16]} />
-            <meshStandardMaterial color="#f5e6c4" roughness={0.85} />
-          </mesh>
-        );
-      })}
-      {Array.from({ length: 16 }, (_, i) => {
-        const z = -40 + i * 5.8;
-        if (z > 11 && z < 19.5) return null;
-        return (
-          <mesh key={`sl_${i}`} position={[17.5, 0.012, z]}>
-            <boxGeometry args={[0.16, 0.01, 2.6]} />
-            <meshStandardMaterial color="#f5e6c4" roughness={0.85} />
-          </mesh>
-        );
-      })}
+      {/* Animated sparkling ocean wave crests (1 draw call via InstancedMesh!) */}
+      <instancedMesh ref={wavesRef} args={[undefined, undefined, waveCount]} frustumCulled={false}>
+        <boxGeometry args={[1, 0.04, 1]} />
+        <meshBasicMaterial color={waveCrestColor} transparent opacity={0.42} />
+      </instancedMesh>
 
-      {/* Zebra Crosswalk */}
-      {[-1.8, -0.9, 0, 0.9, 1.8].map((dz) => (
-        <mesh key={dz} position={[12.8, 0.014, 15.2 + dz]}>
-          <boxGeometry args={[2.2, 0.01, 0.42]} />
-          <meshStandardMaterial color="#f2efe9" roughness={0.85} />
-        </mesh>
-      ))}
-
-      {/* Vintage Streetlamps */}
-      <StreetLamp position={[-9.5, 0, 11.4]} isLit={isWarmLit} />
-      <StreetLamp position={[6.5, 0, 11.4]} isLit={isWarmLit} />
-      <StreetLamp position={[-2.0, 0, 19.0]} isLit={isWarmLit} />
-      <StreetLamp position={[13.8, 0, 3.0]} isLit={isWarmLit} />
-      <StreetLamp position={[13.8, 0, -9.0]} isLit={isWarmLit} />
-
-      {/* Parked Moss-Green Scooter outside the Café */}
-      <group position={[6.4, 0.06, 10.6]} rotation={[0, -0.35, 0]}>
-        <mesh position={[0, 0.22, -0.42]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.2, 0.2, 0.12, 10]} />
-          <meshStandardMaterial color="#27272a" />
-        </mesh>
-        <mesh position={[0, 0.22, 0.44]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.2, 0.2, 0.12, 10]} />
-          <meshStandardMaterial color="#27272a" />
-        </mesh>
-        <mesh position={[0, 0.42, -0.1]} castShadow>
-          <boxGeometry args={[0.42, 0.34, 0.95]} />
-          <meshStandardMaterial color="#68876d" roughness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.62, -0.25]} castShadow>
-          <boxGeometry args={[0.36, 0.12, 0.56]} />
-          <meshStandardMaterial color="#6b472d" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 0.72, 0.42]} rotation={[-0.2, 0, 0]} castShadow>
-          <boxGeometry args={[0.32, 0.62, 0.16]} />
-          <meshStandardMaterial color="#68876d" roughness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.95, 0.52]}>
-          <sphereGeometry args={[0.1, 8, 8]} />
-          <meshStandardMaterial
-            color="#fff7d6"
-            emissive="#ffca64"
-            emissiveIntensity={isWarmLit ? 1.8 : 0.2}
-          />
-        </mesh>
-      </group>
-
-      {/* ================= SPARSE COZY NEIGHBORHOOD BUILDINGS ================= */}
-      {NEIGHBORHOOD_HOUSES.map((spec, idx) => (
-        <SmallBuilding key={idx} spec={spec} isLit={isWarmLit} />
-      ))}
-
-      {/* ================= FARAWAY LAYERED MOUNTAIN RANGE (RIGHT & BACK-RIGHT ONLY) ================= */}
-      {MOUNTAINS.map((m, idx) => (
-        <group key={idx} position={m.pos} rotation={[0, m.rotY, 0]}>
-          <mesh position={[0, m.height / 2 - 0.5, 0]}>
-            <coneGeometry args={[m.radius, m.height, 6]} />
-            <meshStandardMaterial
-              color={m.layer === 'near' ? mountainNearColor : mountainFarColor}
-              roughness={0.95}
-              flatShading
-            />
-          </mesh>
-          {m.layer === 'far' && m.height >= 30 && (
-            <mesh position={[0, m.height * 0.84, 0]}>
-              <coneGeometry args={[m.radius * 0.25, m.height * 0.26, 6]} />
-              <meshStandardMaterial
-                color={
-                  weather === 'sunset'
-                    ? '#e0967e'
-                    : weather === 'sunny'
-                    ? '#e2eee9'
-                    : '#4b5d69'
-                }
-                roughness={0.92}
-                flatShading
+      {/* Shimmering Golden Sunset Reflection Path on the Ocean Surface */}
+      {weather === 'sunset' && (
+        <group position={[62, -1.59, 9]} rotation={[0, -0.1, 0]}>
+          {[0, 14, 28, 42, 56, 70].map((dx, i) => (
+            <mesh key={dx} position={[dx - 26, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[9.5, 4.5 + i * 1.4]} />
+              <meshBasicMaterial
+                color="#ffbe76"
+                transparent
+                opacity={0.24 - i * 0.02}
+                fog={false}
               />
             </mesh>
-          )}
+          ))}
+        </group>
+      )}
+
+      {/* ================= ICONIC SEA LIGHTHOUSE ON ROCKY ISLET ================= */}
+      {/* Positioned clearly in view out the panoramic right window & outdoor ship bow deck */}
+      <SeaLighthouse position={[46, -1.7, 15]} weather={weather} />
+
+      {/* ================= MISTY DISTANT MOUNTAIN PEAKS ON FAR SEA HORIZON ================= */}
+      {DISTANT_SEA_PEAKS.map((p, idx) => (
+        <group key={idx} position={p.pos} rotation={[0, p.rotY, 0]}>
+          <mesh position={[0, p.height / 2, 0]}>
+            <coneGeometry args={[p.radius, p.height, 6]} />
+            <meshStandardMaterial color={peakColor} roughness={0.96} flatShading />
+          </mesh>
         </group>
       ))}
 
-      {/* ================= DISTANT RADIANT SUN OVER FAR MOUNTAINS ================= */}
+      {/* ================= CIRCLING SEAGULLS ================= */}
+      <CirclingSeagulls />
+
+      {/* ================= RADIANT SUN OVER THE SEA HORIZON ================= */}
       {weather === 'sunset' && (
-        <group position={[132, 23, 12]}>
-          {/* Bright glowing sunset sun disc */}
+        <group position={[145, 22, 10]}>
           <mesh>
-            <sphereGeometry args={[9.2, 20, 16]} />
+            <sphereGeometry args={[9.6, 20, 16]} />
             <meshBasicMaterial color="#ffe294" fog={false} />
           </mesh>
-          {/* Inner warm orange corona halo */}
           <mesh ref={sunHaloRef}>
-            <sphereGeometry args={[13.8, 20, 16]} />
+            <sphereGeometry args={[14.5, 20, 16]} />
             <meshBasicMaterial color="#ff8547" transparent opacity={0.32} fog={false} />
           </mesh>
-          {/* Outer atmospheric sunset bloom */}
           <mesh>
-            <sphereGeometry args={[21.0, 18, 14]} />
+            <sphereGeometry args={[22.0, 18, 14]} />
             <meshBasicMaterial color="#ff5e5b" transparent opacity={0.13} fog={false} />
           </mesh>
         </group>
       )}
 
       {weather === 'sunny' && (
-        <group position={[110, 56, 16]}>
+        <group position={[118, 56, 16]}>
           <mesh>
-            <sphereGeometry args={[7.0, 16, 14]} />
+            <sphereGeometry args={[7.2, 16, 14]} />
             <meshBasicMaterial color="#fff9d6" fog={false} />
           </mesh>
           <mesh>
-            <sphereGeometry args={[11.0, 16, 14]} />
+            <sphereGeometry args={[11.2, 16, 14]} />
             <meshBasicMaterial color="#ffe899" transparent opacity={0.26} fog={false} />
           </mesh>
         </group>
       )}
 
-      {/* ================= HIGH DRIFTING LOW-POLY CLOUDS ================= */}
+      {/* ================= DRIFTING SEA CLOUDS ================= */}
       <group ref={cloudsRef}>
-        <LowPolyCloud position={[78, 34, 20]} scale={1.8} color={cloudColor} />
-        <LowPolyCloud position={[64, 38, -42]} scale={1.6} color={cloudColor} />
-        <LowPolyCloud position={[-32, 36, -68]} scale={1.8} color={cloudColor} />
-        <LowPolyCloud position={[-76, 33, 12]} scale={1.6} color={cloudColor} />
-        <LowPolyCloud position={[-18, 35, 72]} scale={1.7} color={cloudColor} />
+        <LowPolyCloud position={[82, 34, 20]} scale={1.9} color={cloudColor} />
+        <LowPolyCloud position={[68, 39, -46]} scale={1.7} color={cloudColor} />
+        <LowPolyCloud position={[-36, 36, -72]} scale={1.8} color={cloudColor} />
+        <LowPolyCloud position={[-80, 33, 16]} scale={1.7} color={cloudColor} />
+        <LowPolyCloud position={[-20, 36, 78]} scale={1.8} color={cloudColor} />
       </group>
     </group>
   );
