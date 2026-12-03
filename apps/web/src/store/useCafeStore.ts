@@ -124,6 +124,7 @@ interface CafeStoreState {
   voiceConnected: boolean;
   isMuted: boolean;
   isSpeaking: boolean;
+  isBroadcasting: boolean;
   voiceError: string | null;
   mutedPeers: Record<string, boolean>;
   volumes: {
@@ -163,6 +164,7 @@ interface CafeStoreState {
     voiceConnected?: boolean;
     isMuted?: boolean;
     isSpeaking?: boolean;
+    isBroadcasting?: boolean;
     voiceError?: string | null;
   }) => void;
   toggleMutePeer: (peerId: string) => void;
@@ -207,6 +209,7 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
   voiceConnected: false,
   isMuted: true,
   isSpeaking: false,
+  isBroadcasting: false,
   voiceError: null,
   mutedPeers: {},
   volumes: {
@@ -317,6 +320,7 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
       voiceConnected: false,
       isMuted: true,
       isSpeaking: false,
+      isBroadcasting: false,
     });
   },
 
@@ -471,18 +475,23 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
     set((state) => {
       const nextMuted = patch.isMuted ?? state.isMuted;
       const nextSpeaking = nextMuted ? false : (patch.isSpeaking ?? state.isSpeaking);
+      const nextBroadcasting = nextMuted
+        ? false
+        : (patch.isBroadcasting ?? state.isBroadcasting);
       const players = { ...state.players };
       if (state.myId && players[state.myId]) {
         players[state.myId] = {
           ...players[state.myId],
           isMuted: nextMuted,
           isSpeaking: nextSpeaking,
+          isBroadcasting: nextBroadcasting,
         };
       }
       return {
         voiceConnected: patch.voiceConnected ?? state.voiceConnected,
         isMuted: nextMuted,
         isSpeaking: nextSpeaking,
+        isBroadcasting: nextBroadcasting,
         voiceError: patch.voiceError !== undefined ? patch.voiceError : state.voiceError,
         players,
       };

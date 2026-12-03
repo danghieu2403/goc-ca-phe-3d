@@ -24,6 +24,7 @@ interface LowPolyAvatarProps {
   isSeated: boolean;
   isSpeaking: boolean;
   isMuted: boolean;
+  isBroadcasting?: boolean;
   isHost?: boolean;
   isLocal?: boolean;
   speechText?: string;
@@ -273,6 +274,7 @@ export function LowPolyAvatar({
   isSeated,
   isSpeaking,
   isMuted,
+  isBroadcasting = false,
   isHost = false,
   isLocal = false,
   speechText,
@@ -441,11 +443,13 @@ export function LowPolyAvatar({
       }
     }
 
-    // Speaking ring pulse
+    // Speaking / Megaphone broadcast ring pulse
     if (speakRingRef.current) {
-      speakRingRef.current.visible = isSpeaking;
-      if (isSpeaking) {
-        const s = 1 + Math.sin(t * 9) * 0.14;
+      const showRing = isSpeaking || (isBroadcasting && !isMuted);
+      speakRingRef.current.visible = showRing;
+      if (showRing) {
+        const amp = isSpeaking ? 0.14 : 0.06;
+        const s = 1 + Math.sin(t * (isSpeaking ? 9 : 4.5)) * amp;
         speakRingRef.current.scale.set(s, s, 1);
       }
     }
@@ -453,7 +457,7 @@ export function LowPolyAvatar({
 
   return (
     <group>
-      {/* Speaking pulse ring on floor */}
+      {/* Speaking / Broadcast pulse ring on floor */}
       <mesh
         ref={speakRingRef}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -461,7 +465,11 @@ export function LowPolyAvatar({
         visible={false}
       >
         <ringGeometry args={[0.38, 0.5, 20]} />
-        <meshBasicMaterial color="#34d399" transparent opacity={0.8} />
+        <meshBasicMaterial
+          color={isBroadcasting && !isMuted ? '#f59e0b' : '#34d399'}
+          transparent
+          opacity={0.82}
+        />
       </mesh>
 
       {/* Main animated character body */}
@@ -682,7 +690,9 @@ export function LowPolyAvatar({
 
             <div
               className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-md backdrop-blur-md ${
-                isSpeaking
+                isBroadcasting && !isMuted
+                  ? 'bg-amber-950/92 text-amber-100 ring-1 ring-amber-400/85'
+                  : isSpeaking
                   ? 'bg-emerald-950/90 text-emerald-200 ring-1 ring-emerald-400/70'
                   : isLocal
                   ? 'bg-amber-950/85 text-amber-200 ring-1 ring-amber-400/50'
@@ -690,6 +700,11 @@ export function LowPolyAvatar({
               }`}
             >
               {isHost && <span title="Chủ quán">👑</span>}
+              {isBroadcasting && !isMuted && (
+                <span title="Đang phát loa toàn thuyền" className="animate-pulse text-xs leading-none">
+                  📢
+                </span>
+              )}
               <span>{name}</span>
               {effectiveActivity !== 'chill' && (
                 <span title={activityInfo.label} className="text-xs leading-none">
@@ -697,7 +712,11 @@ export function LowPolyAvatar({
                 </span>
               )}
               {isSpeaking ? (
-                <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                <span
+                  className={`inline-block h-2 w-2 animate-pulse rounded-full ${
+                    isBroadcasting ? 'bg-amber-300' : 'bg-emerald-400'
+                  }`}
+                />
               ) : !isMuted ? (
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-300/80" />
               ) : null}

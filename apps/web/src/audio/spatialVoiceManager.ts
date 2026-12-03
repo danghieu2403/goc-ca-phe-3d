@@ -1,4 +1,8 @@
-import type { VoiceSignalPayload } from '@cafe3d/shared';
+import {
+  SPATIAL_VOICE_MAX_DIST,
+  SPATIAL_VOICE_REF_DIST,
+  type VoiceSignalPayload,
+} from '@cafe3d/shared';
 import { registerVoiceHandlers, sendVoiceSignal, sendVoiceState } from '../network/socketClient';
 import { runtimeRefs } from '../store/runtimeRefs';
 import { useCafeStore } from '../store/useCafeStore';
@@ -12,7 +16,8 @@ const ICE_SERVERS: RTCIceServer[] = [
 interface PeerAudioNode {
   pc: RTCPeerConnection;
   panner: PannerNode | null;
-  gain: GainNode | null;
+  spatialGain: GainNode | null;
+  broadcastGain: GainNode | null;
   source: MediaStreamAudioSourceNode | null;
   hiddenAudio: HTMLAudioElement | null;
   pendingCandidates: RTCIceCandidateInit[];
@@ -21,8 +26,8 @@ interface PeerAudioNode {
 
 /**
  * WebRTC P2P Mesh + Web Audio HRTF Spatial Voice Engine.
- * - Supports listen-only immediately upon entering the café.
- * - Attenuates remote voices naturally over 3D distance (close table = loud, far = whisper).
+ * - Default mode: intimate table spatial voice (clear within ~2.4m, fades out smoothly and mutes beyond 6m).
+ * - Ship Megaphone (Loa toàn thuyền): broadcasts cleanly to everyone on the ship regardless of distance.
  */
 class SpatialVoiceManager {
   private peers = new Map<string, PeerAudioNode>();
@@ -101,29 +106,19 @@ class SpatialVoiceManager {
     this.masterGain.gain.setTargetAtTime(vol, ctx.currentTime, 0.05);
   }
 
-  async toggleMicrophone(): Promise<void> {
+  /**
+   * Acquires and enables the user's microphone track, attaching it cleanly
+   * to all active WebRTC peer connections. Returns true if mic is ready.
+   */
+  private async ensureLocalMicrophoneEnabled(): Promise<boolean> {
     const store = useCafeStore.getState();
-    await lofiAmbienceEngine.unlockAndStart();
 
-    // Currently unmuted -> mute mic
-    if (!store.isMuted) {
-      if (this.localStream) {
-        this.localStream.getAudioTracks().forEach((t) => {
-          t.enabled = false;
-        });
-      }
-      store.setVoiceStatus({ isMuted: true, isSpeaking: false });
-      sendVoiceState(true, false);
-      return;
-    }
-
-    // Request microphone if not acquired yet
     if (!this.localStream) {
       if (!navigator.mediaDevices?.getUserMedia) {
         const msg = 'Trình duyệt không hỗ trợ micro (cần HTTPS hoặc localhost).';
         store.setVoiceStatus({ voiceError: msg });
         store.pushToast(msg);
-        return;
+        return false;
       }
       try {
         this.localStream = await navigator.mediaDevices.getUserMedia({
@@ -135,22 +130,31 @@ class SpatialVoiceManager {
           video: false,
         });
         this.setupLocalVad(this.localStream);
-        // Attach audio track to all existing peer connections & renegotiate
-        for (const [peerId, peer] of this.peers.entries()) {
-          const track = this.localStream.getAudioTracks()[0];
-          const sender = peer.pc.getSenders().find((s) => s.track?.kind === 'audio');
-          if (sender) {
-            await sender.replaceTrack(track);
-          } else {
-            peer.pc.addTrack(track, this.localStream);
-            await this.renegotiateOffer(peerId, peer);
+
+        const track = this.localStream.getAudioTracks()[0];
+        if (track) {
+          for (const [peerId, peer] of this.peers.entries()) {
+            const audioTransceiver = peer.pc
+              .getTransceivers()
+              .find(
+                (t) =>
+                  t.receiver.track?.kind === 'audio' || t.sender.track?.kind === 'audio'
+              );
+            if (audioTransceiver) {
+              audioTransceiver.direction = 'sendrecv';
+              await audioTransceiver.sender.replaceTrack(track);
+              await this.renegotiateOffer(peerId, peer);
+            } else {
+              peer.pc.addTrack(track, this.localStream);
+              await this.renegotiateOffer(peerId, peer);
+            }
           }
         }
       } catch {
         const msg = 'Không thể truy cập micro. Hãy cấp quyền mic trên trình duyệt nhé!';
-        store.setVoiceStatus({ voiceError: msg, isMuted: true });
+        store.setVoiceStatus({ voiceError: msg, isMuted: true, isBroadcasting: false });
         store.pushToast(msg);
-        return;
+        return false;
       }
     } else {
       this.localStream.getAudioTracks().forEach((t) => {
@@ -158,8 +162,59 @@ class SpatialVoiceManager {
       });
     }
 
-    store.setVoiceStatus({ isMuted: false, voiceError: null });
-    sendVoiceState(false, false);
+    return true;
+  }
+
+  async toggleMicrophone(): Promise<void> {
+    const store = useCafeStore.getState();
+    await lofiAmbienceEngine.unlockAndStart();
+
+    // Currently unmuted -> mute mic (and safely reset megaphone broadcast)
+    if (!store.isMuted) {
+      if (this.localStream) {
+        this.localStream.getAudioTracks().forEach((t) => {
+          t.enabled = false;
+        });
+      }
+      store.setVoiceStatus({ isMuted: true, isSpeaking: false, isBroadcasting: false });
+      sendVoiceState(true, false, false);
+      return;
+    }
+
+    const ok = await this.ensureLocalMicrophoneEnabled();
+    if (!ok) return;
+
+    store.setVoiceStatus({ isMuted: false, isBroadcasting: false, voiceError: null });
+    sendVoiceState(false, false, false);
+  }
+
+  /**
+   * Toggle Ship-Wide Megaphone ("Loa toàn thuyền").
+   * - Turning ON automatically unmutes mic so 1 click speaks to the entire ship.
+   * - Turning OFF keeps mic active in private 6m table voice mode.
+   */
+  async toggleBroadcast(): Promise<void> {
+    const store = useCafeStore.getState();
+    await lofiAmbienceEngine.unlockAndStart();
+
+    // Currently broadcasting -> switch back to private 6m table spatial voice
+    if (!store.isMuted && store.isBroadcasting) {
+      store.setVoiceStatus({ isBroadcasting: false });
+      sendVoiceState(false, store.isSpeaking, false);
+      store.pushToast(
+        `🎙️ Đã tắt loa — chuyển về nói chuyện theo bàn (trong phạm vi ${SPATIAL_VOICE_MAX_DIST}m)`
+      );
+      return;
+    }
+
+    // Turning ON megaphone -> ensure mic is active first
+    const ok = await this.ensureLocalMicrophoneEnabled();
+    if (!ok) return;
+
+    const latest = useCafeStore.getState();
+    latest.setVoiceStatus({ isMuted: false, isBroadcasting: true, voiceError: null });
+    sendVoiceState(false, latest.isSpeaking, true);
+    latest.pushToast('📢 Đã bật Loa toàn thuyền — cả thuyền đều nghe rõ giọng bạn!');
   }
 
   private setupLocalVad(stream: MediaStream) {
@@ -179,7 +234,7 @@ class SpatialVoiceManager {
         if (this.lastSpokeState) {
           this.lastSpokeState = false;
           store.setVoiceStatus({ isSpeaking: false });
-          sendVoiceState(true, false);
+          sendVoiceState(true, false, false);
         }
         return;
       }
@@ -196,7 +251,7 @@ class SpatialVoiceManager {
       if (speakingNow !== this.lastSpokeState) {
         this.lastSpokeState = speakingNow;
         store.setVoiceStatus({ isSpeaking: speakingNow });
-        sendVoiceState(false, speakingNow);
+        sendVoiceState(false, speakingNow, store.isBroadcasting);
       }
     }, 90);
   }
@@ -209,7 +264,8 @@ class SpatialVoiceManager {
     const entry: PeerAudioNode = {
       pc,
       panner: null,
-      gain: null,
+      spatialGain: null,
+      broadcastGain: null,
       source: null,
       hiddenAudio: null,
       pendingCandidates: [],
@@ -290,9 +346,19 @@ class SpatialVoiceManager {
     const peerId = payload.fromId;
     const entry = this.createPeerConnection(peerId);
     const { signal } = payload;
+    const myId = useCafeStore.getState().myId ?? '';
+    const isPolite = myId > peerId;
 
     try {
       if (signal.type === 'offer' && signal.sdp) {
+        const offerCollision =
+          entry.makingOffer || entry.pc.signalingState !== 'stable';
+        if (offerCollision) {
+          if (!isPolite) {
+            return; // Impolite peer ignores colliding offer
+          }
+          await entry.pc.setLocalDescription({ type: 'rollback' });
+        }
         await entry.pc.setRemoteDescription({ type: 'offer', sdp: signal.sdp });
         await this.flushCandidates(entry);
         const answer = await entry.pc.createAnswer();
@@ -344,7 +410,8 @@ class SpatialVoiceManager {
 
     // Clean up prior nodes if renegotiated
     entry.source?.disconnect();
-    entry.gain?.disconnect();
+    entry.spatialGain?.disconnect();
+    entry.broadcastGain?.disconnect();
     entry.panner?.disconnect();
     if (entry.hiddenAudio) {
       entry.hiddenAudio.srcObject = null;
@@ -358,29 +425,49 @@ class SpatialVoiceManager {
     void hiddenAudio.play().catch(() => {});
 
     const source = ctx.createMediaStreamSource(stream);
-    const gain = ctx.createGain();
+    const spatialGain = ctx.createGain();
+    const broadcastGain = ctx.createGain();
     const panner = ctx.createPanner();
     panner.panningModel = 'HRTF';
     panner.distanceModel = 'inverse';
-    panner.refDistance = 2.0;
-    panner.maxDistance = 13.0;
-    panner.rolloffFactor = 1.85;
+    panner.refDistance = SPATIAL_VOICE_REF_DIST;
+    panner.maxDistance = SPATIAL_VOICE_MAX_DIST;
+    panner.rolloffFactor = 2.2;
 
     const pos = runtimeRefs.remoteLivePos[peerId] ?? [0, 1.3, 0];
     panner.positionX.value = pos[0];
-    panner.positionY.value = pos[1] + 1.3;
+    panner.positionY.value = pos[1] + 1.35;
     panner.positionZ.value = pos[2];
 
-    const isPeerMuted = Boolean(useCafeStore.getState().mutedPeers[peerId]);
-    gain.gain.value = isPeerMuted ? 0 : 1;
+    const state = useCafeStore.getState();
+    const isPeerMuted = Boolean(state.mutedPeers[peerId]);
+    const isPeerBroadcast = Boolean(state.players[peerId]?.isBroadcasting);
 
-    source.connect(gain);
-    gain.connect(panner);
+    if (isPeerMuted) {
+      spatialGain.gain.value = 0;
+      broadcastGain.gain.value = 0;
+    } else if (isPeerBroadcast) {
+      spatialGain.gain.value = 0;
+      broadcastGain.gain.value = 1;
+    } else {
+      const [lx, , lz] = runtimeRefs.localPos;
+      const dist = Math.hypot(pos[0] - lx, pos[2] - lz);
+      spatialGain.gain.value = dist > SPATIAL_VOICE_MAX_DIST ? 0 : 1;
+      broadcastGain.gain.value = 0;
+    }
+
+    // Dual-path routing: intimate 3D table spatial path + ship-wide broadcast path
+    source.connect(spatialGain);
+    spatialGain.connect(panner);
     panner.connect(master);
+
+    source.connect(broadcastGain);
+    broadcastGain.connect(master);
 
     entry.hiddenAudio = hiddenAudio;
     entry.source = source;
-    entry.gain = gain;
+    entry.spatialGain = spatialGain;
+    entry.broadcastGain = broadcastGain;
     entry.panner = panner;
   }
 
@@ -407,19 +494,32 @@ class SpatialVoiceManager {
         listener.upZ.setTargetAtTime(0, now, 0.04);
       }
 
-      const mutedPeers = useCafeStore.getState().mutedPeers;
+      const { mutedPeers, players } = useCafeStore.getState();
       for (const [peerId, entry] of this.peers.entries()) {
-        if (!entry.panner || !entry.gain) continue;
+        if (!entry.panner || !entry.spatialGain || !entry.broadcastGain) continue;
         const pos = runtimeRefs.remoteLivePos[peerId];
         if (pos) {
           entry.panner.positionX.setTargetAtTime(pos[0], now, 0.05);
           entry.panner.positionY.setTargetAtTime(pos[1] + 1.35, now, 0.05);
           entry.panner.positionZ.setTargetAtTime(pos[2], now, 0.05);
 
-          // Hard-mute beyond 13.5m so distant tables stay completely peaceful
-          const dist = Math.hypot(pos[0] - lx, pos[2] - lz);
-          const targetGain = mutedPeers[peerId] ? 0 : dist > 13.5 ? 0 : 1;
-          entry.gain.gain.setTargetAtTime(targetGain, now, 0.08);
+          const isPeerMuted = Boolean(mutedPeers[peerId]);
+          const isPeerBroadcast = Boolean(players[peerId]?.isBroadcasting);
+
+          if (isPeerMuted) {
+            entry.spatialGain.gain.setTargetAtTime(0, now, 0.06);
+            entry.broadcastGain.gain.setTargetAtTime(0, now, 0.06);
+          } else if (isPeerBroadcast) {
+            // Ship-wide Megaphone: full clarity everywhere on the wooden ship!
+            entry.spatialGain.gain.setTargetAtTime(0, now, 0.06);
+            entry.broadcastGain.gain.setTargetAtTime(1, now, 0.06);
+          } else {
+            // Private table spatial bubble: hard-mute beyond 6.0m
+            const dist = Math.hypot(pos[0] - lx, pos[2] - lz);
+            const targetSpatial = dist > SPATIAL_VOICE_MAX_DIST ? 0 : 1;
+            entry.spatialGain.gain.setTargetAtTime(targetSpatial, now, 0.08);
+            entry.broadcastGain.gain.setTargetAtTime(0, now, 0.06);
+          }
         }
       }
     }, 55);
@@ -429,7 +529,8 @@ class SpatialVoiceManager {
     const entry = this.peers.get(peerId);
     if (!entry) return;
     entry.source?.disconnect();
-    entry.gain?.disconnect();
+    entry.spatialGain?.disconnect();
+    entry.broadcastGain?.disconnect();
     entry.panner?.disconnect();
     if (entry.hiddenAudio) {
       entry.hiddenAudio.srcObject = null;

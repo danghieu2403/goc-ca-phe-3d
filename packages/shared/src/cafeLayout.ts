@@ -294,6 +294,10 @@ export const SPAWN_POINTS: [number, number, number][] = [
 
 export const BAR_ORDER_POINT: [number, number] = [-4.55, -2.15];
 
+// Private table spatial voice range (close table clear, silent beyond 6m unless Megaphone/Broadcast is ON)
+export const SPATIAL_VOICE_REF_DIST = 2.4;
+export const SPATIAL_VOICE_MAX_DIST = 6.0;
+
 /**
  * Returns true if the player is standing (or seated at bar stools) close enough
  * to the specialty coffee bar counter to order from the Barista.

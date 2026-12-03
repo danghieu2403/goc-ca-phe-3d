@@ -387,6 +387,7 @@ export function LocalPlayer() {
           isSeated={Boolean(myPlayer.seatId)}
           isSpeaking={myPlayer.isSpeaking}
           isMuted={myPlayer.isMuted}
+          isBroadcasting={Boolean(myPlayer.isBroadcasting)}
           isHost={myId === hostId}
           isLocal
           speechText={bubble?.text}

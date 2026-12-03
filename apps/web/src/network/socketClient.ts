@@ -225,6 +225,10 @@ export function sendVoiceSignal(payload: VoiceSignalPayload) {
   socket?.emit('voice:signal', payload);
 }
 
-export function sendVoiceState(isMuted: boolean, isSpeaking: boolean) {
-  socket?.emit('player:voice_state', { isMuted, isSpeaking });
+export function sendVoiceState(
+  isMuted: boolean,
+  isSpeaking: boolean,
+  isBroadcasting = false
+) {
+  socket?.emit('player:voice_state', { isMuted, isSpeaking, isBroadcasting });
 }

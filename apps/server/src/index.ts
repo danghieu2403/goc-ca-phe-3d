@@ -165,13 +165,14 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('player:voice_state', ({ isMuted, isSpeaking }) => {
-    const res = roomManager.setPlayerVoiceState(socket.id, isMuted, isSpeaking);
+  socket.on('player:voice_state', ({ isMuted, isSpeaking, isBroadcasting }) => {
+    const res = roomManager.setPlayerVoiceState(socket.id, isMuted, isSpeaking, isBroadcasting);
     if (!res) return;
     socket.to(res.roomId).emit('player:updated', {
       id: socket.id,
       isMuted: res.player.isMuted,
       isSpeaking: res.player.isSpeaking,
+      isBroadcasting: res.player.isBroadcasting,
     });
   });
 

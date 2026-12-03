@@ -33,6 +33,7 @@ export interface PlayerState {
   activity: ActivityType;
   isMuted: boolean;
   isSpeaking: boolean;
+  isBroadcasting?: boolean;
 }
 
 export type MusicSource = 'lofi' | 'spotify' | 'youtube';
@@ -119,7 +120,11 @@ export interface ClientToServerEvents {
   'player:activity': (payload: { activity: ActivityType }) => void;
   'player:avatar': (payload: { avatar: AvatarConfig; name?: string }) => void;
   'player:emote': (payload: { emote: EmoteType }) => void;
-  'player:voice_state': (payload: { isMuted: boolean; isSpeaking: boolean }) => void;
+  'player:voice_state': (payload: {
+    isMuted: boolean;
+    isSpeaking: boolean;
+    isBroadcasting?: boolean;
+  }) => void;
   'chat:send': (payload: { text: string }) => void;
   'env:set_weather': (payload: { weather: WeatherMode }) => void;
   'env:set_music': (payload: { trackId: string; isPlaying: boolean }) => void;

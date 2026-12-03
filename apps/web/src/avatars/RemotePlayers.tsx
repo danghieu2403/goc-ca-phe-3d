@@ -60,6 +60,7 @@ function RemoteAvatarItem({ player, isHost }: { player: PlayerState; isHost: boo
         isSeated={Boolean(player.seatId)}
         isSpeaking={player.isSpeaking}
         isMuted={player.isMuted}
+        isBroadcasting={Boolean(player.isBroadcasting)}
         isHost={isHost}
         speechText={bubble?.text}
         activeEmote={emote?.emote}

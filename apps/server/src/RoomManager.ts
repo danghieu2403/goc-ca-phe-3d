@@ -169,6 +169,7 @@ export class RoomManager {
       activity: 'chill',
       isMuted: true,
       isSpeaking: false,
+      isBroadcasting: false,
     };
 
     room.state.players[playerId] = player;
@@ -421,7 +422,8 @@ export class RoomManager {
   setPlayerVoiceState(
     playerId: string,
     isMuted: boolean,
-    isSpeaking: boolean
+    isSpeaking: boolean,
+    isBroadcasting = false
   ): { roomId: string; player: PlayerState } | null {
     const meta = this.playerMeta.get(playerId);
     if (!meta) return null;
@@ -430,6 +432,7 @@ export class RoomManager {
     if (!room || !player) return null;
     player.isMuted = isMuted;
     player.isSpeaking = isMuted ? false : isSpeaking;
+    player.isBroadcasting = isMuted ? false : Boolean(isBroadcasting);
     return { roomId: meta.roomId, player };
   }
 

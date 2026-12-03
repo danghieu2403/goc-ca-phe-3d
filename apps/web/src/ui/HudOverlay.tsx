@@ -8,6 +8,7 @@ import {
   Eye,
   Gamepad2,
   Glasses,
+  Megaphone,
   MessageCircle,
   Mic,
   MicOff,
@@ -37,6 +38,7 @@ import {
   LOFI_TRACKS,
   SHIRT_COLORS,
   SKIN_COLORS,
+  SPATIAL_VOICE_MAX_DIST,
   WEATHER_CATALOG,
   parseExternalMusicUrl,
   type DrinkType,
@@ -81,6 +83,7 @@ export function HudOverlay() {
   const activePanel = useCafeStore((s) => s.activePanel);
   const isMuted = useCafeStore((s) => s.isMuted);
   const isSpeaking = useCafeStore((s) => s.isSpeaking);
+  const isBroadcasting = useCafeStore((s) => s.isBroadcasting);
   const mutedPeers = useCafeStore((s) => s.mutedPeers);
   const volumes = useCafeStore((s) => s.volumes);
   const profile = useCafeStore((s) => s.profile);
@@ -108,6 +111,7 @@ export function HudOverlay() {
 
   const myPlayer = myId ? players[myId] : null;
   const playerList = Object.values(players);
+  const activeBroadcasters = playerList.filter((p) => p.isBroadcasting && !p.isMuted);
   const currentTrack = LOFI_TRACKS.find((t) => t.id === music.trackId) ?? LOFI_TRACKS[0];
   const musicDisplayTitle =
     music.source === 'lofi'
@@ -157,6 +161,8 @@ export function HudOverlay() {
         setActivePanel('chat');
       } else if (e.key.toLowerCase() === 'm') {
         void spatialVoiceManager.toggleMicrophone();
+      } else if (e.key.toLowerCase() === 'b') {
+        void spatialVoiceManager.toggleBroadcast();
       } else if (e.key.toLowerCase() === 'v') {
         toggleCameraMode();
       } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
@@ -291,8 +297,18 @@ export function HudOverlay() {
         </div>
       </div>
 
-      {/* ================= TOASTS ================= */}
+      {/* ================= ACTIVE MEGAPHONE BANNER & TOASTS ================= */}
       <div className="pointer-events-none fixed left-1/2 top-16 z-40 flex -translate-x-1/2 flex-col items-center gap-1.5 px-3">
+        {activeBroadcasters.length > 0 && (
+          <div className="animate-bubble-pop flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-950/90 px-3.5 py-1 text-center text-xs font-semibold text-amber-100 shadow-xl backdrop-blur-md">
+            <Megaphone className="h-3.5 w-3.5 animate-pulse text-amber-300" />
+            <span>
+              {activeBroadcasters.length === 1
+                ? `${activeBroadcasters[0].id === myId ? 'Bạn' : activeBroadcasters[0].name} đang phát Loa toàn thuyền`
+                : `${activeBroadcasters.map((b) => (b.id === myId ? 'Bạn' : b.name)).join(', ')} đang phát Loa toàn thuyền`}
+            </span>
+          </div>
+        )}
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -722,14 +738,16 @@ export function HudOverlay() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="mb-3 text-[11px] text-amber-200/60">
-            Âm thanh thoại tự điều chỉnh theo khoảng cách 3D — lại gần để nghe rõ hơn!
+          <p className="mb-3 text-[11px] leading-relaxed text-amber-200/70">
+            Nói chuyện theo bàn trong phạm vi <strong>{SPATIAL_VOICE_MAX_DIST}m</strong> (xa hơn tự ngắt để mỗi nhóm riêng tư). Bật{' '}
+            <strong className="text-amber-300">Loa thuyền</strong> để phát rõ toàn tàu!
           </p>
           <div className="space-y-2">
             {playerList.map((p) => {
               const isMe = p.id === myId;
               const dist = peerDistances[p.id];
               const isPeerMuted = Boolean(mutedPeers[p.id]);
+              const isPeerBroadcast = Boolean(p.isBroadcasting && !p.isMuted);
               return (
                 <div
                   key={p.id}
@@ -740,6 +758,14 @@ export function HudOverlay() {
                       <span>{p.drink ? DRINK_CATALOG[p.drink]?.emoji : '🙂'}</span>
                       <span className="truncate">{p.name}</span>
                       {p.id === hostId && <span className="text-[10px]">👑</span>}
+                      {isPeerBroadcast && (
+                        <span
+                          title="Đang phát loa toàn thuyền"
+                          className="rounded bg-amber-400/25 px-1.5 py-0.5 text-[10px] text-amber-200"
+                        >
+                          📢 Loa thuyền
+                        </span>
+                      )}
                       {isMe && (
                         <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
                           Bạn
@@ -750,12 +776,20 @@ export function HudOverlay() {
                       {ACTIVITY_CATALOG[p.activity ?? 'chill']?.emoji}{' '}
                       {ACTIVITY_CATALOG[p.activity ?? 'chill']?.label} ·{' '}
                       {isMe
-                        ? p.seatId
+                        ? isPeerBroadcast
+                          ? 'Đang phát loa toàn thuyền'
+                          : p.seatId
                           ? 'Đang ngồi ghế'
-                          : 'Đang dạo quán'
+                          : 'Đang dạo thuyền'
+                        : isPeerBroadcast
+                        ? 'Cả thuyền nghe rõ 📢'
                         : dist !== undefined
                         ? `${dist.toFixed(1)}m · ${
-                            dist <= 3.5 ? 'Nghe rõ' : dist <= 10 ? 'Nghe vừa' : 'Xa tầm nghe'
+                            dist <= 2.8
+                              ? 'Cùng bàn · Nghe rõ'
+                              : dist <= SPATIAL_VOICE_MAX_DIST
+                              ? 'Nghe nhỏ dần'
+                              : `Ngoài tầm nghe (>${SPATIAL_VOICE_MAX_DIST}m)`
                           }`
                         : 'Đang kết nối...'}
                     </div>
@@ -930,10 +964,10 @@ export function HudOverlay() {
 
         {/* Main Floating Dock */}
         <div className="pointer-events-auto flex items-center gap-1.5 rounded-3xl border border-emerald-200/20 bg-[#152018]/90 p-1.5 shadow-2xl backdrop-blur-xl sm:gap-2 sm:p-2">
-          {/* Mic Toggle */}
+          {/* Mic Toggle (Private Table Spatial Voice 6m) */}
           <button
             onClick={() => void spatialVoiceManager.toggleMicrophone()}
-            title="Bật/tắt Mic gọi thoại 3D (Phím M)"
+            title={`Bật/tắt Mic nói theo bàn trong phạm vi ${SPATIAL_VOICE_MAX_DIST}m (Phím M)`}
             className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
               !isMuted
                 ? isSpeaking
@@ -944,6 +978,22 @@ export function HudOverlay() {
           >
             {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             <span className="hidden sm:inline">{isMuted ? 'Tắt mic' : 'Đang mở mic'}</span>
+          </button>
+
+          {/* Ship Megaphone Broadcast Toggle (Global Voice across the whole ship!) */}
+          <button
+            onClick={() => void spatialVoiceManager.toggleBroadcast()}
+            title="Bật/tắt Loa toàn thuyền — cả tàu đều nghe rõ giọng bạn (Phím B)"
+            className={`flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition active:scale-95 ${
+              !isMuted && isBroadcasting
+                ? 'bg-amber-400 text-[#1e1209] shadow-lg shadow-amber-500/35 ring-1 ring-amber-200'
+                : 'bg-white/5 text-amber-100/80 hover:bg-white/12'
+            }`}
+          >
+            <Megaphone className={`h-4 w-4 ${!isMuted && isBroadcasting ? 'animate-pulse' : ''}`} />
+            <span className="hidden md:inline">
+              {!isMuted && isBroadcasting ? 'Loa toàn thuyền' : 'Loa thuyền'}
+            </span>
           </button>
 
           {/* Chat Button */}
