@@ -23,7 +23,7 @@ import {
   sanitizeRoomId,
 } from '@cafe3d/shared';
 
-const MAX_PLAYERS_PER_ROOM = 16;
+const MAX_PLAYERS_PER_ROOM = 8;
 const MAX_STORED_MESSAGES = 60;
 const EMPTY_ROOM_TTL_MS = 5 * 60 * 1000;
 const WEATHER_COOLDOWN_MS = 2500;

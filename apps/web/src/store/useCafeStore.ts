@@ -187,7 +187,7 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
   roomId: initialUrlRoom || generateRoomId(),
   myId: null,
   hostId: '',
-  maxPlayers: 16,
+  maxPlayers: 8,
   players: {},
   seats: createInitialSeatsRecord(),
   weather: 'sunset',
