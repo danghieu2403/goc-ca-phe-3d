@@ -33,7 +33,6 @@ import {
   BAR_ORDER_POINT,
   DRINK_CATALOG,
   EMOTE_LIST,
-  EXTERNAL_MUSIC_PRESETS,
   HAIR_COLORS,
   HAIR_STYLES,
   LOFI_TRACKS,
@@ -478,7 +477,7 @@ export function HudOverlay() {
           {/* Play from Spotify / YouTube Link (Synced for Entire Room!) */}
           <div className="mb-4 rounded-2xl border border-emerald-300/15 bg-black/25 p-3">
             <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-emerald-200/90">
-              <span>🎧 Phát nhạc từ Spotify / YouTube</span>
+              <span>🎧 Dán link nhạc Spotify / YouTube</span>
               {music.source !== 'lofi' && (
                 <span className="rounded-full bg-emerald-500/25 px-2 py-0.5 text-[10px] text-emerald-200">
                   Đang mở {music.source === 'spotify' ? 'Spotify' : 'YouTube'}
@@ -497,7 +496,7 @@ export function HudOverlay() {
                 setMusicLinkInput('');
                 setActivePanel(null);
               }}
-              className="mb-2 flex gap-1.5"
+              className="flex gap-1.5"
             >
               <input
                 type="text"
@@ -513,33 +512,6 @@ export function HudOverlay() {
                 Phát
               </button>
             </form>
-            <div className="space-y-1.5">
-              {EXTERNAL_MUSIC_PRESETS.map((preset) => {
-                const isActivePreset =
-                  music.source === preset.source && music.externalUrl === preset.url;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      setExternalMusic(preset.url, preset.label);
-                      setActivePanel(null);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-[11px] transition ${
-                      isActivePreset
-                        ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-50'
-                        : 'border-white/10 bg-white/5 text-amber-100/80 hover:bg-white/10'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold">{preset.label}</div>
-                      <div className="truncate text-[10px] text-amber-200/55">{preset.subtitle}</div>
-                    </div>
-                    <Play className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Personal Audio Mixer */}

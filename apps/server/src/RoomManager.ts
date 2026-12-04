@@ -515,7 +515,7 @@ export class RoomManager {
     changedByName: string;
     systemMsg?: ChatMessage;
   } | null {
-    const track = LOFI_TRACKS.find((t) => t.id === trackId);
+    const track = LOFI_TRACKS.find((t) => t.id === trackId) ?? LOFI_TRACKS[0];
     if (!track) return null;
     const meta = this.playerMeta.get(playerId);
     if (!meta) return null;
@@ -524,11 +524,11 @@ export class RoomManager {
     if (!room || !player) return null;
 
     const sourceChanged = room.state.music.source !== 'lofi';
-    const trackChanged = room.state.music.trackId !== trackId;
+    const trackChanged = room.state.music.trackId !== track.id;
     const playChanged = room.state.music.isPlaying !== isPlaying;
     room.state.music = {
       source: 'lofi',
-      trackId,
+      trackId: track.id,
       isPlaying,
       startedAtServerMs:
         sourceChanged || trackChanged || (!room.state.music.isPlaying && isPlaying)

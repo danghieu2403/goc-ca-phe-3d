@@ -154,57 +154,54 @@ export interface LofiTrackDef {
   title: string;
   subtitle: string;
   bpm: number;
-  /** Chord progression: array of MIDI note numbers per bar (4 bars loop) */
+  /** Chord progression: array of MIDI note numbers per bar (8 bars loop) */
   chords: number[][];
   bass: number[];
   melodyScale: number[];
+  /** Optional hand-composed 8th-note melody motif (128 steps = 16 bars) */
+  melodyPattern?: (number | null)[];
 }
 
 export const LOFI_TRACKS: LofiTrackDef[] = [
   {
-    id: 'saigon_rain',
-    title: 'Sài Gòn Mưa Nhẹ',
-    subtitle: 'Rhodes ấm · 74 BPM',
-    bpm: 74,
-    // Dm9 - G13 - Cmaj9 - A7b9 vibe
+    id: 'ocean_rhodes',
+    title: 'Sóng Lặng & Phím Rhodes',
+    subtitle: 'Jazz Piano Lofi · 72 BPM',
+    bpm: 72,
+    // 8-bar dreamy E♭ Major / C Minor Neo-Soul Café Jazz progression:
+    // Fm9 -> Bb13 -> Ebmaj9 -> Cm9 -> Abmaj9 -> Gm7 -> Fm9 -> Bb9sus4
     chords: [
-      [50, 57, 60, 64, 69],
-      [55, 59, 62, 65, 69],
-      [48, 55, 59, 62, 67],
-      [57, 60, 64, 67, 71],
+      [53, 56, 60, 63, 67], // Fm9
+      [53, 56, 58, 62, 67], // Bb13 (smooth voice-leading)
+      [55, 58, 62, 65, 67], // Ebmaj9
+      [55, 58, 62, 63, 67], // Cm9
+      [56, 60, 63, 67, 70], // Abmaj9
+      [55, 58, 62, 65, 67], // Gm7
+      [53, 56, 60, 63, 67], // Fm9
+      [53, 56, 60, 62, 67], // Bb13 turnaround
     ],
-    bass: [38, 43, 36, 45],
-    melodyScale: [62, 64, 67, 69, 71, 72, 74, 76],
-  },
-  {
-    id: 'sunset_window',
-    title: 'Hoàng Hôn Bên Cửa Sổ',
-    subtitle: 'Chill Jazz · 78 BPM',
-    bpm: 78,
-    // Fmaj9 - Em7 - Dm9 - Cmaj9
-    chords: [
-      [53, 57, 60, 64, 67],
-      [52, 55, 59, 62, 67],
-      [50, 53, 57, 60, 64],
-      [48, 52, 55, 59, 62],
+    bass: [41, 46, 39, 36, 44, 43, 41, 34],
+    melodyScale: [67, 70, 72, 74, 75, 77, 79, 80, 82],
+    melodyPattern: [
+      // Section A (Bars 0-7): Warm intimate Rhodes motif
+      null, 72, null, 75, 77, null, 75, null,
+      74, null, 72, null, 70, null, 67, null,
+      70, null, 72, 74, null, 75, null, null,
+      74, null, 72, null, 70, null, null, 67,
+      72, null, 75, null, 79, null, 77, 75,
+      74, null, 70, null, 74, null, 72, null,
+      70, null, 68, 70, 72, null, 75, null,
+      74, null, 72, null, 70, null, null, null,
+      // Section B (Bars 8-15): Expressive dreamy ocean-breeze lift
+      null, 75, null, 79, 80, null, 79, null,
+      77, null, 75, null, 74, null, 72, null,
+      74, 75, null, 79, null, 75, null, null,
+      72, null, 74, 75, null, 74, 72, null,
+      75, null, 79, null, 82, null, 80, 79,
+      77, null, 74, null, 75, null, 74, null,
+      72, null, 75, null, 77, 75, 72, null,
+      70, null, 72, null, 74, null, null, null,
     ],
-    bass: [41, 40, 38, 36],
-    melodyScale: [60, 62, 64, 67, 69, 72, 74],
-  },
-  {
-    id: 'morning_brew',
-    title: 'Sáng Thứ Bảy Chill',
-    subtitle: 'Acoustic Lofi · 82 BPM',
-    bpm: 82,
-    // Cmaj7 - Am9 - Fmaj7 - G6
-    chords: [
-      [48, 52, 55, 59, 64],
-      [45, 52, 55, 59, 60],
-      [53, 57, 60, 64, 69],
-      [55, 59, 62, 64, 67],
-    ],
-    bass: [36, 33, 41, 43],
-    melodyScale: [64, 67, 69, 71, 72, 74, 76],
   },
 ];
 
@@ -264,29 +261,6 @@ export interface ParsedExternalMusic {
   canonicalUrl: string;
   defaultLabel: string;
 }
-
-export const EXTERNAL_MUSIC_PRESETS: Array<{
-  id: string;
-  source: 'spotify' | 'youtube';
-  label: string;
-  subtitle: string;
-  url: string;
-}> = [
-  {
-    id: 'preset_spotify_lofi',
-    source: 'spotify',
-    label: 'Spotify · Lofi Beats',
-    subtitle: 'Playlist Lofi chill nổi tiếng trên Spotify',
-    url: 'https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn',
-  },
-  {
-    id: 'preset_yt_lofi',
-    source: 'youtube',
-    label: 'YouTube · Lofi Girl Radio',
-    subtitle: 'Livestream 24/7 đồng bộ cả phòng',
-    url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
-  },
-];
 
 /**
  * Strictly parses & whitelists Spotify (track/playlist/album) and YouTube video URLs
