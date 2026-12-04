@@ -86,6 +86,7 @@ export function HudOverlay() {
   const isSpeaking = useCafeStore((s) => s.isSpeaking);
   const isBroadcasting = useCafeStore((s) => s.isBroadcasting);
   const mutedPeers = useCafeStore((s) => s.mutedPeers);
+  const peerVoiceModes = useCafeStore((s) => s.peerVoiceModes);
   const volumes = useCafeStore((s) => s.volumes);
   const profile = useCafeStore((s) => s.profile);
   const mobileJoystickEnabled = useCafeStore((s) => s.mobileJoystickEnabled);
@@ -722,6 +723,13 @@ export function HudOverlay() {
               const dist = peerDistances[p.id];
               const isPeerMuted = Boolean(mutedPeers[p.id]);
               const isPeerBroadcast = Boolean(p.isBroadcasting && !p.isMuted);
+              const voiceMode = peerVoiceModes[p.id];
+              const voiceBadge =
+                voiceMode === 'p2p'
+                  ? ' · 🔊 P2P'
+                  : voiceMode === 'relay'
+                  ? ' · 🔊 Relay'
+                  : '';
               return (
                 <div
                   key={p.id}
@@ -756,7 +764,7 @@ export function HudOverlay() {
                           ? 'Đang ngồi ghế'
                           : 'Đang dạo thuyền'
                         : isPeerBroadcast
-                        ? 'Cả thuyền nghe rõ 📢'
+                        ? `Cả thuyền nghe rõ 📢${voiceBadge}`
                         : dist !== undefined
                         ? `${dist.toFixed(1)}m · ${
                             dist <= 2.8
@@ -764,7 +772,7 @@ export function HudOverlay() {
                               : dist <= SPATIAL_VOICE_MAX_DIST
                               ? 'Nghe nhỏ dần'
                               : `Ngoài tầm nghe (>${SPATIAL_VOICE_MAX_DIST}m)`
-                          }`
+                          }${voiceBadge}`
                         : 'Đang kết nối...'}
                     </div>
                   </div>

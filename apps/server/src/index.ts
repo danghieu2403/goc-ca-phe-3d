@@ -250,6 +250,40 @@ io.on('connection', (socket) => {
     });
   });
 
+  // Automatic WSS binary PCM voice relay fallback when 4G/5G symmetric NAT blocks P2P WebRTC
+  socket.on('voice:pcm', (payload) => {
+    if (!payload || !payload.pcm || !Array.isArray(payload.targetIds)) return;
+    const rawPcm: unknown = payload.pcm;
+    const byteLen =
+      rawPcm instanceof ArrayBuffer
+        ? rawPcm.byteLength
+        : Buffer.isBuffer(rawPcm)
+        ? rawPcm.byteLength
+        : ArrayBuffer.isView(rawPcm)
+        ? rawPcm.byteLength
+        : 0;
+    if (byteLen === 0 || byteLen > 16384) return;
+
+    const senderRoom = roomManager.getPlayerRoomId(socket.id);
+    if (!senderRoom) return;
+
+    const sampleRate =
+      typeof payload.sampleRate === 'number' && payload.sampleRate >= 8000 && payload.sampleRate <= 48000
+        ? payload.sampleRate
+        : 12000;
+
+    for (const targetId of payload.targetIds.slice(0, 8)) {
+      if (targetId === socket.id) continue;
+      if (roomManager.getPlayerRoomId(targetId) === senderRoom) {
+        io.to(targetId).emit('voice:pcm', {
+          fromId: socket.id,
+          sampleRate,
+          pcm: payload.pcm,
+        });
+      }
+    }
+  });
+
   socket.on('disconnect', () => {
     const res = roomManager.leaveRoom(socket.id);
     if (!res) return;

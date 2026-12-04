@@ -129,6 +129,7 @@ interface CafeStoreState {
   isBroadcasting: boolean;
   voiceError: string | null;
   mutedPeers: Record<string, boolean>;
+  peerVoiceModes: Record<string, 'p2p' | 'relay' | 'connecting'>;
   volumes: {
     music: number;
     rain: number;
@@ -170,6 +171,7 @@ interface CafeStoreState {
     voiceError?: string | null;
   }) => void;
   toggleMutePeer: (peerId: string) => void;
+  setPeerVoiceMode: (peerId: string, mode: 'p2p' | 'relay' | 'connecting' | null) => void;
   setVolume: (channel: 'music' | 'rain' | 'voice', value: number) => void;
   setMobileJoystickEnabled: (enabled: boolean) => void;
   toggleCameraMode: () => void;
@@ -214,6 +216,7 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
   isBroadcasting: false,
   voiceError: null,
   mutedPeers: {},
+  peerVoiceModes: {},
   volumes: {
     music: 0.45,
     rain: 0.5,
@@ -323,6 +326,7 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
       isMuted: true,
       isSpeaking: false,
       isBroadcasting: false,
+      peerVoiceModes: {},
     });
   },
 
@@ -506,6 +510,17 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
         [peerId]: !state.mutedPeers[peerId],
       },
     })),
+
+  setPeerVoiceMode: (peerId, mode) =>
+    set((state) => {
+      const next = { ...state.peerVoiceModes };
+      if (mode === null) {
+        delete next[peerId];
+      } else {
+        next[peerId] = mode;
+      }
+      return { peerVoiceModes: next };
+    }),
 
   setVolume: (channel, value) =>
     set((state) => ({

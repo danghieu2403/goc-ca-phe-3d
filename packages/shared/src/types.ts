@@ -94,6 +94,13 @@ export interface VoiceSignalPayload {
   };
 }
 
+export interface VoicePcmPayload {
+  fromId?: string;
+  targetIds?: string[];
+  sampleRate: number;
+  pcm: ArrayBuffer;
+}
+
 export interface JoinRoomPayload {
   roomId: string;
   name: string;
@@ -131,6 +138,7 @@ export interface ClientToServerEvents {
   'env:set_external_music': (payload: { url: string; label?: string }) => void;
   'env:toggle_music_play': (payload: { isPlaying: boolean }) => void;
   'voice:signal': (payload: VoiceSignalPayload) => void;
+  'voice:pcm': (payload: { targetIds: string[]; sampleRate: number; pcm: ArrayBuffer }) => void;
 }
 
 export interface ServerToClientEvents {
@@ -148,5 +156,6 @@ export interface ServerToClientEvents {
     changedByName: string;
   }) => void;
   'voice:signal': (payload: VoiceSignalPayload & { fromId: string }) => void;
+  'voice:pcm': (payload: { fromId: string; sampleRate: number; pcm: ArrayBuffer }) => void;
   'system:toast': (payload: { text: string }) => void;
 }

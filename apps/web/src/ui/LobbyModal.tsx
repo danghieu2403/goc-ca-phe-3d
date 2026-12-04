@@ -64,8 +64,9 @@ export function LobbyModal() {
     e.preventDefault();
     if (joining) return;
 
-    // Unlock Web Audio inside direct user gesture!
+    // Unlock Web Audio & register voice signaling handlers BEFORE joining room (zero race conditions!)
     await lofiAmbienceEngine.unlockAndStart();
+    spatialVoiceManager.init();
 
     const safeRoom = sanitizeRoomId(roomId);
     const finalName = profile.name.trim() || `Khách ${Math.floor(100 + Math.random() * 899)}`;

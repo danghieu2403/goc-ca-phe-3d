@@ -17,17 +17,27 @@ type CafeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 let socket: CafeSocket | null = null;
 let voiceSignalListener: ((payload: VoiceSignalPayload & { fromId: string }) => void) | null = null;
+let voicePcmListener:
+  | ((payload: { fromId: string; sampleRate: number; pcm: ArrayBuffer }) => void)
+  | null = null;
 let peerJoinedListener: ((peerId: string) => void) | null = null;
 let peerLeftListener: ((peerId: string) => void) | null = null;
+const pendingEarlySignals: Array<VoiceSignalPayload & { fromId: string }> = [];
 
 export function registerVoiceHandlers(handlers: {
   onSignal: (payload: VoiceSignalPayload & { fromId: string }) => void;
+  onPcm?: (payload: { fromId: string; sampleRate: number; pcm: ArrayBuffer }) => void;
   onPeerJoined: (peerId: string) => void;
   onPeerLeft: (peerId: string) => void;
 }) {
   voiceSignalListener = handlers.onSignal;
+  voicePcmListener = handlers.onPcm ?? null;
   peerJoinedListener = handlers.onPeerJoined;
   peerLeftListener = handlers.onPeerLeft;
+  while (pendingEarlySignals.length > 0) {
+    const queued = pendingEarlySignals.shift();
+    if (queued) voiceSignalListener(queued);
+  }
 }
 
 export function getSocket(): CafeSocket {
@@ -92,7 +102,15 @@ export function getSocket(): CafeSocket {
   });
 
   socket.on('voice:signal', (payload) => {
-    voiceSignalListener?.(payload);
+    if (voiceSignalListener) {
+      voiceSignalListener(payload);
+    } else {
+      pendingEarlySignals.push(payload);
+    }
+  });
+
+  socket.on('voice:pcm', (payload) => {
+    voicePcmListener?.(payload);
   });
 
   socket.on('system:toast', ({ text }) => {
@@ -223,6 +241,14 @@ export function toggleRoomMusicPlay(isPlaying: boolean) {
 
 export function sendVoiceSignal(payload: VoiceSignalPayload) {
   socket?.emit('voice:signal', payload);
+}
+
+export function sendVoicePcm(payload: {
+  targetIds: string[];
+  sampleRate: number;
+  pcm: ArrayBuffer;
+}) {
+  socket?.emit('voice:pcm', payload);
 }
 
 export function sendVoiceState(
