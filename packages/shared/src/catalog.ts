@@ -237,6 +237,8 @@ export function createRandomAvatar(): AvatarConfig {
   };
 }
 
+export const DEFAULT_ROOM_ID = 'ukvn-cafechill';
+
 export function sanitizeRoomId(raw: string): string {
   const cleaned = raw
     .toLowerCase()
@@ -245,14 +247,12 @@ export function sanitizeRoomId(raw: string): string {
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 32);
-  return cleaned || 'chill-cafe';
+  return cleaned || DEFAULT_ROOM_ID;
 }
 
 export function generateRoomId(): string {
-  const words = ['chill', 'latte', 'saigon', 'hanoi', 'lofi', 'mua', 'nang', 'matcha'];
-  const word = words[Math.floor(Math.random() * words.length)];
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `${word}-${num}`;
+  const num = Math.floor(10 + Math.random() * 90);
+  return `${DEFAULT_ROOM_ID}-${num}`;
 }
 
 export interface ParsedExternalMusic {

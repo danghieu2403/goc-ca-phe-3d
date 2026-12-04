@@ -9,10 +9,10 @@ import {
   type PlayerState,
   type RoomState,
   type WeatherMode,
+  DEFAULT_ROOM_ID,
   LOFI_TRACKS,
   createInitialSeatsRecord,
   createRandomAvatar,
-  generateRoomId,
   sanitizeRoomId,
 } from '@cafe3d/shared';
 import { runtimeRefs } from './runtimeRefs';
@@ -80,12 +80,14 @@ function saveProfile(profile: UserProfile) {
 export function getRoomIdFromUrl(): string {
   const match = window.location.pathname.match(/^\/room\/([^/?#]+)/i);
   if (match && match[1]) {
-    return sanitizeRoomId(decodeURIComponent(match[1]));
+    const parsed = sanitizeRoomId(decodeURIComponent(match[1]));
+    return parsed === 'saigon-chill' ? DEFAULT_ROOM_ID : parsed;
   }
   const params = new URLSearchParams(window.location.search);
   const qRoom = params.get('room');
   if (qRoom) {
-    return sanitizeRoomId(qRoom);
+    const parsed = sanitizeRoomId(qRoom);
+    return parsed === 'saigon-chill' ? DEFAULT_ROOM_ID : parsed;
   }
   return '';
 }
@@ -184,7 +186,7 @@ export const useCafeStore = create<CafeStoreState>((set, get) => ({
   joined: false,
   joining: false,
   joinError: null,
-  roomId: initialUrlRoom || generateRoomId(),
+  roomId: initialUrlRoom || DEFAULT_ROOM_ID,
   myId: null,
   hostId: '',
   maxPlayers: 8,

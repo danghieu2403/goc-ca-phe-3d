@@ -134,7 +134,7 @@ export function LobbyModal() {
                 type="text"
                 value={roomId}
                 onChange={(e) => setRoomIdInput(e.target.value)}
-                placeholder="chill-cafe"
+                placeholder="ukvn-cafechill"
                 className="w-full bg-transparent pl-0.5 font-semibold text-amber-100 outline-none placeholder:text-amber-200/30"
               />
             </div>
